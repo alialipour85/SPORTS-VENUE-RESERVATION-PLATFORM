@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}ورود | ورزش‌یار{% endblock %}
+{% block content %}
+<section class="wrap page">
+  <div class="auth panel">
+    <h1>ورود به ورزش‌یار</h1>
+    <form method="post">{% csrf_token %}
+      {{ form.as_p }}
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="button" type="submit">ورود</button>
+    </form>
+    <p>حساب ندارید؟ <a class="text-link" href="{% url 'register' %}">ثبت‌نام کنید</a>.</p>
+  </div>
+</section>
+{% endblock %}

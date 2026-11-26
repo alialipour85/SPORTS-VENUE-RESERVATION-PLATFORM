@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ complex.name }} | مدیریت مجموعه‌ها{% endblock %}
+{% block content %}
+<section class="wrap page">
+  <nav class="breadcrumb" aria-label="مسیر صفحه"><a href="{% url 'manager-dashboard' %}">مدیریت مجموعه‌ها</a></nav>
+  <h1>{{ complex.name }}</h1>
+  <p>{{ complex.get_status_display }}</p>
+  <section class="section">
+    <h2>فضاهای ورزشی</h2>
+    <ul class="record-list">
+      {% for facility in facilities %}
+        <li class="panel record">
+          <a class="text-link" href="{% url 'manager-facility' complex.pk facility.pk %}">{{ facility.name }}</a>
+          <span>{% if facility.active %}فعال{% else %}غیرفعال{% endif %}</span>
+        </li>
+      {% empty %}<li class="empty">فضای ورزشی ثبت نشده است.</li>{% endfor %}
+    </ul>
+  </section>
+</section>
+{% endblock %}

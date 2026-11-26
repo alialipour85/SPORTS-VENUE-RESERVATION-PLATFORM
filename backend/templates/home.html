@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}ورزش‌یار | مجموعه‌های ورزشی{% endblock %}
+{% block content %}
+<div class="wrap">
+  <section class="hero">
+    <div class="hero-copy">
+      <h1>فضای مناسب<br><em>ورزش‌تان</em> را پیدا کنید</h1>
+      <p>مجموعه‌های ورزشی را مرور کنید، زمین یا سالن مناسب را پیدا کنید و ساعت‌های آزاد آن را ببینید.</p>
+      <form class="hero-search" action="{% url 'directory' %}" method="get" role="search">
+        <label class="visually-hidden" for="home-q">نام مجموعه، ورزش یا شهر</label>
+        <input id="home-q" type="search" name="q" placeholder="نام مجموعه، ورزش یا شهر">
+        <button class="button" type="submit">جست‌وجو</button>
+      </form>
+      <a class="text-link" href="{% url 'directory' %}">مشاهدهٔ همهٔ مجموعه‌ها</a>
+    </div>
+    <figure class="hero-photo">
+      <img src="{% static 'brand/court.jpg' %}" alt="تصویر یک سالن سرپوشیدهٔ بدمینتون" fetchpriority="high">
+    </figure>
+  </section>
+  <section class="section">
+    <div class="section-heading">
+      <h2>مجموعه‌های ورزشی</h2>
+      <a class="text-link" href="{% url 'directory' %}">فهرست مجموعه‌ها</a>
+    </div>
+    <div class="card-grid">
+      {% for complex in complexes %}
+        {% include "venues/complex_card.html" %}
+      {% empty %}
+        <p class="empty">در حال حاضر مجموعهٔ ورزشی فعالی برای نمایش وجود ندارد.</p>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

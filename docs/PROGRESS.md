@@ -1,0 +1,48 @@
+# Stage 1 implementation progress
+
+Stage 1 implements the Django foundation, the Persian RTL public catalog and website accounts, read-only DRF catalog endpoints, PostgreSQL constraints and migrations, Django Admin, and a development sample catalog.
+
+At the close of stage 1, reservation checkout, cancellation, payment, schedule management, reports, review workflows, mobile authentication, and Flutter were pending.
+
+## Verification environment
+
+- Dependencies installed from the pinned requirements on the existing pgAdmin CPython 3.13.14 runtime, with packages installed only in the ignored workspace tooling directory. The recommended developer runtime is Python 3.14.
+- Database tests ran against a separate native PostgreSQL 17.11 cluster in the ignored workspace tooling directory. The application role was the database owner with development test database creation permission and without superuser access.
+- Docker Compose configuration passed validation. The Docker daemon returned an access-denied error on this host, so the pinned 17.12 container was not started.
+
+## Acceptance checks
+
+| Command or check | Result |
+| --- | --- |
+| `pip install -r backend/requirements.txt` with a workspace target, then `pip check` | Packages installed. No broken requirements found. |
+| `docker compose config --quiet` | Passed. |
+| `manage.py check` | No issues identified. |
+| `manage.py migrate --noinput` | All migrations applied including the trusted btree_gist extension and the enabled-slot exclusion constraint. |
+| `manage.py makemigrations --check --dry-run` | No changes detected. |
+| `manage.py seed_demo` twice | Succeeded twice. Automated verification confirmed unchanged counts and preservation of existing records. |
+| `manage.py test apps --verbosity 2` | Seven tests passed on PostgreSQL. Coverage includes adjacent enabled slots, same-facility overlap rejection, simultaneous slots for separate facilities, re-enabling conflicting slots, hold/closure boundaries, public catalog access, and session account permissions. |
+| `manage.py runserver 127.0.0.1:8000 --noreload` and HTTP smoke check | Home and health returned HTTP 200. |
+| Desktop browser navigation | Reviewed the home layout and navigated from the tennis search result to the Aftab complex, its tennis facility, and the upcoming slot list. |
+| 390 px browser viewport | The home hero stacked into one column, the image loaded, and the home and facility pages fit without page-level horizontal overflow. |
+| PostgreSQL catalog inspection after two seed runs | Confirmed the half-open exclusion definition, three approved complexes, one pending complex, and 45 sample slots. |
+
+Production deployment, device testing, and APK generation are outside stage 1.
+
+## Windows setup follow-up
+
+The Windows PATH resolved `python` to a Microsoft Store alias. Official CPython 3.14.10 from NuGet was extracted into the ignored workspace tooling directory and used to create `.venv`. The documented PowerShell install command succeeded, and `pip check` reported no broken requirements. Docker Compose PostgreSQL 17.12 was healthy. All migrations and demo seeding succeeded on that instance, and Django checks and all seven tests passed through the new virtual environment.
+
+## Accounts and object permissions
+
+Implemented website registration, login, POST-only logout, profile editing, and password changes. Website forms use CSRF and share validation with the versioned mobile account API. Mobile authentication uses one DRF token per account over HTTPS, with explicit local HTTP opt-in in the development environment. The website and API share rate limits for authentication.
+
+The account migration provisioned customer and manager groups and enrolled existing accounts. Managers can read their complexes, facilities, and reservation history through an independent dashboard and scoped API. Customers can read their own bookings, payment attempts, refunds, and collections even after public suspension. Platform administrators can inspect records through Django Admin when they hold the relevant view permissions.
+
+| Command or check | Result |
+| --- | --- |
+| `manage.py migrate --noinput` and `manage.py migrate --check` | Account group, throttle, and token migrations applied with none pending. Verified the existing demo manager's enrollment on the development database. |
+| `manage.py check` and `manage.py makemigrations --check --dry-run` | No system issues or model drift. |
+| `manage.py test apps --verbosity 1` | All 21 tests passed on Compose PostgreSQL 17.12, including real CSRF checks, valid and invalid account flows, redirect safety, rejected privilege fields, shared throttles, token and session revocation, and customer, manager, and administrator scope. |
+| Development database smoke check | Health returned HTTP 200. The local account API returned HTTP 401 for an anonymous profile request. |
+
+Reservation creation, lifecycle transitions, payment mutations, manager schedule editing, and the Flutter application remain pending.

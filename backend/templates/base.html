@@ -1,0 +1,51 @@
+{% load static %}
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}ورزش‌یار{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'brand/site.css' %}">
+</head>
+<body>
+  <a class="skip-link" href="#content">پرش به محتوا</a>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand" href="{% url 'home' %}"><span class="brand-mark" aria-hidden="true"></span> ورزش‌یار</a>
+      <nav class="main-nav" aria-label="ناوبری اصلی">
+        <a href="{% url 'home' %}">خانه</a>
+        <a href="{% url 'directory' %}">مجموعه‌های ورزشی</a>
+        {% if perms.accounts.access_manager_dashboard and request.user.role == "manager" %}
+          <a href="{% url 'manager-dashboard' %}">مدیریت مجموعه‌ها</a>
+        {% elif not request.user.is_authenticated or perms.accounts.access_customer_area and request.user.role == "customer" %}
+          <a href="{% url 'my-bookings' %}">رزروهای من</a>
+        {% endif %}
+      </nav>
+      <div class="account-nav">
+        {% if request.user.is_authenticated %}
+          <a href="{% url 'profile' %}">حساب من</a>
+          <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="button button-outline" type="submit">خروج</button></form>
+        {% else %}
+          <a class="button button-outline" href="{% url 'login' %}">ورود</a>
+          <a class="button" href="{% url 'register' %}">ثبت‌نام</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+  <main id="content">
+    {% if messages %}
+      <ul class="wrap record-list messages" aria-live="polite">
+        {% for message in messages %}<li class="panel">{{ message }}</li>{% endfor %}
+      </ul>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="site-footer">
+    <div class="wrap footer-row">
+      <a class="brand" href="{% url 'home' %}"><span class="brand-mark" aria-hidden="true"></span> ورزش‌یار</a>
+      <span>سامانهٔ مجموعه‌های ورزشی</span>
+      <a href="{% url 'directory' %}">مرور مجموعه‌ها</a>
+    </div>
+  </footer>
+</body>
+</html>

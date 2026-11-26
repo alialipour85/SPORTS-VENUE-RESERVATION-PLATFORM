@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}{{ facility.name }} | ورزش‌یار{% endblock %}
+{% block content %}
+<div class="wrap page">
+  <nav class="breadcrumb" aria-label="مسیر صفحه"><a href="{% url 'directory' %}">مجموعه‌ها</a> <span aria-hidden="true">/</span> <a href="{% url 'complex-detail' facility.complex.pk %}">{{ facility.complex.name }}</a> <span aria-hidden="true">/</span> <span aria-current="page">{{ facility.name }}</span></nav>
+  <div class="detail panel">
+    <div>
+      <p class="eyebrow">فضای ورزشی · {{ facility.complex.name }}</p>
+      <h1>{{ facility.name }}</h1>
+      {% if facility.description %}<p>{{ facility.description|linebreaksbr }}</p>{% endif %}
+      <dl class="facts">
+        <div><dt>ورزش‌ها</dt><dd>{{ facility.sports.all|join:"، "|default:"ثبت نشده" }}</dd></div>
+        <div><dt>گنجایش</dt><dd>{{ facility.capacity }} نفر</dd></div>
+        <div><dt>امکانات</dt><dd>{{ facility.amenities.all|join:"، "|default:"ثبت نشده" }}</dd></div>
+      </dl>
+    </div>
+    {% if facility.images.all %}<div class="gallery">{% for image in facility.images.all %}<img src="{{ image.image.url }}" alt="{{ image.alt_text }}" loading="lazy">{% endfor %}</div>{% endif %}
+  </div>
+  <section class="section">
+    <h2>ساعت‌های آزاد پیش رو</h2>
+    <p class="muted">زمان‌ها به وقت تهران هستند. ثبت رزرو هنوز فعال نیست.</p>
+    {% if slots %}
+      <ul class="slots">
+        {% for slot in slots %}
+          <li class="panel slot">
+            <div><time datetime="{{ slot.starts_at|date:'c' }}">{{ slot.starts_at|date:"l، j F Y" }}</time><span class="slot-time"><bdi>{{ slot.starts_at|date:"H:i" }}</bdi> تا <bdi>{{ slot.ends_at|date:"H:i" }}</bdi>{% if slot.starts_at|date:"Y-m-d" != slot.ends_at|date:"Y-m-d" %} ({{ slot.ends_at|date:"j F Y" }}){% endif %}</span></div>
+            <strong><bdi>{{ slot.price|intcomma:False }}</bdi> تومان</strong>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="empty">برای این فضا ساعت آزادی در دسترس نیست.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

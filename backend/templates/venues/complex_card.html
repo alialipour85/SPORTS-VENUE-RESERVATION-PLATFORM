@@ -1,0 +1,15 @@
+<article class="card">
+  {% with image=complex.images.all.0 %}
+    {% if image %}
+      <img class="card-image" src="{{ image.image.url }}" alt="{{ image.alt_text }}" loading="lazy">
+    {% else %}
+      <div class="court-art court-art-{{ forloop.counter0|divisibleby:2|yesno:'teal,blue' }}" aria-hidden="true"><span></span></div>
+    {% endif %}
+  {% endwith %}
+  <div class="card-body">
+    <p class="eyebrow">{{ complex.city }}{% if complex.area %} · {{ complex.area }}{% endif %}</p>
+    <h3><a href="{% url 'complex-detail' complex.pk %}">{{ complex.name }}</a></h3>
+    <p>{{ complex.facilities.all|length }} فضای ورزشی</p>
+    <a class="text-link card-link" href="{% url 'complex-detail' complex.pk %}" aria-label="مشاهدهٔ فضاهای {{ complex.name }}">مشاهدهٔ فضاها</a>
+  </div>
+</article>

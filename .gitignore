@@ -1,0 +1,16 @@
+.env
+.venv/
+.tools/
+__pycache__/
+*.py[cod]
+.coverage
+.pytest_cache/
+backend/media/
+backend/staticfiles/
+*.sqlite3
+*.log
+mobile/.dart_tool/
+mobile/build/
+*.jks
+*.keystore
+key.properties
