@@ -11,13 +11,14 @@
       {% if facility.description %}<p>{{ facility.description|linebreaksbr }}</p>{% endif %}
       <dl class="facts">
         <div><dt>ورزش‌ها</dt><dd>{{ facility.sports.all|join:"، "|default:"ثبت نشده" }}</dd></div>
-        <div><dt>گنجایش</dt><dd>{{ facility.capacity }} نفر</dd></div>
+        <div><dt>گنجایش</dt><dd>{{ facility.capacity }} نفر؛ هر نوبت کل فضا را رزرو می‌کند.</dd></div>
         <div><dt>امکانات</dt><dd>{{ facility.amenities.all|join:"، "|default:"ثبت نشده" }}</dd></div>
       </dl>
     </div>
-    {% if facility.images.all %}<div class="gallery">{% for image in facility.images.all %}<img src="{{ image.image.url }}" alt="{{ image.alt_text }}" loading="lazy">{% endfor %}</div>{% endif %}
+    {% if facility.images.all %}<div class="gallery">{% for image in facility.images.all %}<img src="{{ image.image.url }}" alt="{{ image.alt_text }}" loading="lazy">{% endfor %}</div>{% else %}<div class="court-art" aria-hidden="true"><span></span></div>{% endif %}
   </div>
   <section class="section">
+    <h2>شرایط لغو</h2><p>مهلت پیش‌فرض لغو رزرو تأییدشده دو ساعت پیش از شروع است. مهلت دقیق را در جزئیات رزرو ببینید.</p>
     <h2>ساعت‌های آزاد پیش رو</h2>
     <p class="muted">زمان‌ها به وقت تهران هستند. ثبت رزرو هنوز فعال نیست.</p>
     {% if slots %}

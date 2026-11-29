@@ -6,8 +6,13 @@
   <form class="filter panel" method="get" role="search">
     <div><label for="directory-q">جست‌وجوی مجموعه یا ورزش</label><input id="directory-q" type="search" name="q" value="{{ query }}" placeholder="مثلاً تنیس یا آفتاب"></div>
     <div><label for="city">شهر</label><select id="city" name="city"><option value="">همهٔ شهرها</option>{% for option in cities %}<option value="{{ option }}"{% if city == option %} selected{% endif %}>{{ option }}</option>{% endfor %}</select></div>
+    <label>محله<input name="area" value="{{ request.GET.area }}"></label>
+    <label>رشتهٔ ورزشی<input name="sport" value="{{ request.GET.sport }}"></label>
+    <label>امکان رفاهی<input name="amenity" value="{{ request.GET.amenity }}"></label>
+    <label>کمترین قیمت (تومان)<input type="number" min="0" name="min_price" value="{{ request.GET.min_price }}"></label>
+    <label>بیشترین قیمت (تومان)<input type="number" min="0" name="max_price" value="{{ request.GET.max_price }}"></label>
     <button class="button" type="submit">جست‌وجو</button>
-    {% if query or city %}<a class="text-link" href="{% url 'directory' %}">پاک کردن فیلترها</a>{% endif %}
+    {% if request.GET %}<a class="text-link" href="{% url 'directory' %}">پاک کردن فیلترها</a>{% endif %}
   </form>
   <div class="card-grid">
     {% for complex in page %}

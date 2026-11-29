@@ -46,3 +46,6 @@ The account migration provisioned customer and manager groups and enrolled exist
 | Development database smoke check | Health returned HTTP 200. The local account API returned HTTP 401 for an anonymous profile request. |
 
 Reservation creation, lifecycle transitions, payment mutations, manager schedule editing, and the Flutter application remain pending.
+
+## Stage 3
+Implemented complex applications, audited moderation, owner-scoped facility creation/editing, image validation and re-encoding, and filtered discovery with availability-based prices. The demo seed provides three approved complexes and a pending example across two cities. PostgreSQL acceptance coverage includes rejection, approval, suspension, reactivation, cross-owner denial, deactivation, image checks, price filters, and private historical access. Checkout and automated cancellation remain part of the booking lifecycle stage.

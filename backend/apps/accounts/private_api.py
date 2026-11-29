@@ -8,7 +8,7 @@ from apps.venues.models import Complex, Facility
 from .api import TokenAccountMixin
 from .permissions import (
     customer_reservation_details, is_complex_manager, is_customer, managed_complexes,
-    managed_facilities, visible_reservations,
+    managed_facilities, managed_reservations, visible_reservations,
 )
 
 
@@ -59,7 +59,7 @@ class ManagedFacilitySerializer(serializers.ModelSerializer):
 class ManagedComplexSerializer(serializers.ModelSerializer):
     class Meta:
         model = Complex
-        fields = ("id", "name", "city", "area", "status", "active")
+        fields = ("id", "name", "city", "area", "status", "moderation_reason", "active")
 
 
 class CustomerScope(TokenAccountMixin):
@@ -115,11 +115,11 @@ class ManagedReservationList(ManagerScope, generics.ListAPIView):
     serializer_class = ReservationSerializer
 
     def get_queryset(self):
-        return visible_reservations(self.request.user).order_by("-created_at", "pk")
+        return managed_reservations(self.request.user).order_by("-created_at", "pk")
 
 
 class ManagedReservationDetail(ManagerScope, generics.RetrieveAPIView):
     serializer_class = ReservationSerializer
 
     def get_queryset(self):
-        return visible_reservations(self.request.user)
+        return managed_reservations(self.request.user)

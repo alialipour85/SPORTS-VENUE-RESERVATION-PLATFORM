@@ -15,9 +15,10 @@
       <nav class="main-nav" aria-label="ناوبری اصلی">
         <a href="{% url 'home' %}">خانه</a>
         <a href="{% url 'directory' %}">مجموعه‌های ورزشی</a>
-        {% if perms.accounts.access_manager_dashboard and request.user.role == "manager" %}
+        {% if perms.accounts.access_manager_dashboard and request.user.role == "manager" or request.user.is_authenticated and request.user.complexes.exists %}
           <a href="{% url 'manager-dashboard' %}">مدیریت مجموعه‌ها</a>
-        {% elif not request.user.is_authenticated or perms.accounts.access_customer_area and request.user.role == "customer" %}
+        {% endif %}
+        {% if not request.user.is_authenticated or perms.accounts.access_customer_area and request.user.role == "customer" %}
           <a href="{% url 'my-bookings' %}">رزروهای من</a>
         {% endif %}
       </nav>
@@ -43,7 +44,7 @@
   <footer class="site-footer">
     <div class="wrap footer-row">
       <a class="brand" href="{% url 'home' %}"><span class="brand-mark" aria-hidden="true"></span> ورزش‌یار</a>
-      <span>سامانهٔ مجموعه‌های ورزشی</span>
+      <a href="{% url 'complex-apply' %}">درخواست ثبت مجموعه</a>
       <a href="{% url 'directory' %}">مرور مجموعه‌ها</a>
     </div>
   </footer>

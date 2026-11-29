@@ -1,24 +1,56 @@
-from django.db.models import Prefetch, Q
+from django.db.models import OuterRef, Prefetch, Q, Subquery
+
+from apps.schedules.services import available_slots
 
 from .models import Complex, Facility
 
 
-def public_facilities():
-    return Facility.objects.public().select_related("complex").prefetch_related("sports", "amenities", "images")
+def discovery_filters(params):
+    return {key: params.get(key, "").strip() for key in
+            ("q", "city", "area", "sport", "amenity", "min_price", "max_price")}
 
 
-def public_complexes(query="", city=""):
-    complexes = Complex.objects.public().prefetch_related(
-        "images", Prefetch("facilities", queryset=public_facilities()),
+def public_facilities(q="", city="", area="", sport="", amenity="", min_price="", max_price=""):
+    slots = available_slots().filter(facility_id=OuterRef("pk"))
+    for value, lookup in ((min_price, "price__gte"), (max_price, "price__lte")):
+        if value:
+            if not value.isdecimal() or len(value) > 18:
+                slots = slots.none()
+                continue
+            slots = slots.filter(**{lookup: int(value)})
+
+    facilities = Facility.objects.public().select_related("complex").prefetch_related("sports", "amenities", "images").annotate(
+        starting_price=Subquery(slots.order_by("price").values("price")[:1])
     )
-    if query:
-        public_facilities_matching = Facility.objects.public().filter(
-            Q(name__icontains=query) | Q(sports__name__icontains=query)
-        ).values("complex_id")
-        complexes = complexes.filter(
-            Q(name__icontains=query) | Q(city__icontains=query) |
-            Q(area__icontains=query) | Q(pk__in=public_facilities_matching)
-        )
+    if min_price or max_price:
+        facilities = facilities.filter(starting_price__isnull=False)
+    if q:
+        facilities = facilities.filter(Q(name__icontains=q) | Q(sports__name__icontains=q) |
+                                      Q(complex__name__icontains=q) | Q(complex__city__icontains=q) |
+                                      Q(complex__area__icontains=q))
+    for value, key in ((city, "complex__city__iexact"), (area, "complex__area__iexact"),
+                       (sport, "sports__name__iexact"), (amenity, "amenities__name__iexact")):
+        if value:
+            facilities = facilities.filter(**{key: value})
+    return facilities.distinct()
+
+
+def public_complexes(q="", city="", area="", **filters):
+    facilities = public_facilities(**filters)
+    complexes = Complex.objects.public().prefetch_related(
+        "images", Prefetch("facilities", queryset=facilities),
+    ).annotate(starting_price=Subquery(
+        facilities.filter(complex_id=OuterRef("pk"), starting_price__isnull=False)
+        .order_by("starting_price").values("starting_price")[:1]
+    ))
+    if any(filters.values()):
+        complexes = complexes.filter(pk__in=facilities.values("complex_id"))
+    if q:
+        complexes = complexes.filter(Q(name__icontains=q) | Q(city__icontains=q) |
+                                     Q(area__icontains=q) | Q(pk__in=facilities.filter(
+                                         Q(name__icontains=q) | Q(sports__name__icontains=q)).values("complex_id")))
     if city:
         complexes = complexes.filter(city__iexact=city)
+    if area:
+        complexes = complexes.filter(area__iexact=area)
     return complexes

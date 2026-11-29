@@ -7,7 +7,7 @@ from django.shortcuts import get_object_or_404, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 
-from .permissions import is_complex_manager, managed_complexes, managed_facilities, visible_reservations
+from .permissions import is_complex_manager, managed_complexes, managed_facilities, managed_reservations
 
 
 def manager_required(view):
@@ -25,7 +25,7 @@ def manager_required(view):
 @manager_required
 def dashboard(request):
     complexes = managed_complexes(request.user)
-    page = Paginator(visible_reservations(request.user).order_by("-created_at", "pk"), 15).get_page(
+    page = Paginator(managed_reservations(request.user).order_by("-created_at", "pk"), 15).get_page(
         request.GET.get("page")
     )
     return render(request, "manager/dashboard.html", {"complexes": complexes, "page": page})
@@ -51,5 +51,5 @@ def facility_detail(request, complex_pk, pk):
 
 @manager_required
 def reservation_detail(request, pk):
-    reservation = get_object_or_404(visible_reservations(request.user), pk=pk)
+    reservation = get_object_or_404(managed_reservations(request.user), pk=pk)
     return render(request, "accounts/reservation.html", {"reservation": reservation, "manager_view": True})

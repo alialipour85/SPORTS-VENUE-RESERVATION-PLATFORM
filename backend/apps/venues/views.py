@@ -3,7 +3,7 @@ from django.shortcuts import get_object_or_404, render
 
 from apps.schedules.services import available_slots
 
-from .catalog import public_complexes, public_facilities
+from .catalog import discovery_filters, public_complexes, public_facilities
 from .models import Complex
 
 
@@ -14,7 +14,7 @@ def home(request):
 def directory(request):
     query = request.GET.get("q", "").strip()
     city = request.GET.get("city", "").strip()
-    page = Paginator(public_complexes(query, city), 9).get_page(request.GET.get("page"))
+    page = Paginator(public_complexes(**discovery_filters(request.GET)), 9).get_page(request.GET.get("page"))
     cities = Complex.objects.public().order_by("city").values_list("city", flat=True).distinct()
     return render(request, "venues/directory.html", {
         "page": page, "query": query, "city": city, "cities": cities,

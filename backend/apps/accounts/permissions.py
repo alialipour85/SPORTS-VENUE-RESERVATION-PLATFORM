@@ -14,8 +14,9 @@ def is_customer(user):
 
 
 def is_complex_manager(user):
-    return user.is_authenticated and user.role == User.Role.MANAGER and user.has_perm(
-        "accounts.access_manager_dashboard"
+    return user.is_authenticated and (
+        (user.role == User.Role.MANAGER and user.has_perm("accounts.access_manager_dashboard"))
+        or user.complexes.exists()
     )
 
 
@@ -36,13 +37,17 @@ def can_oversee(user, model):
     return user.has_perm(f"{meta.app_label}.view_{meta.model_name}")
 
 
+def managed_reservations(user):
+    return Reservation.objects.filter(complex_id_snapshot__in=managed_complexes(user).values("pk"))
+
+
 def visible_reservations(user):
     if is_customer(user):
         return Reservation.objects.filter(customer=user)
-    if is_complex_manager(user):
-        return Reservation.objects.filter(complex_id_snapshot__in=managed_complexes(user).values("pk"))
     if can_oversee(user, Reservation):
         return Reservation.objects.all()
+    if is_complex_manager(user):
+        return managed_reservations(user)
     return Reservation.objects.none()
 
 

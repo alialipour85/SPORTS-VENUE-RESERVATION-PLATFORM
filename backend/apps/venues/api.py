@@ -1,7 +1,7 @@
 from rest_framework import serializers, viewsets
 from rest_framework.permissions import AllowAny
 
-from .catalog import public_complexes, public_facilities
+from .catalog import discovery_filters, public_complexes, public_facilities
 from .models import Complex, ComplexImage, Facility, FacilityImage
 
 
@@ -21,19 +21,21 @@ class FacilitySerializer(serializers.ModelSerializer):
     complex_id = serializers.UUIDField(read_only=True)
     sports = serializers.SlugRelatedField(many=True, read_only=True, slug_field="name")
     amenities = serializers.SlugRelatedField(many=True, read_only=True, slug_field="name")
+    starting_price = serializers.IntegerField(read_only=True, allow_null=True)
     images = FacilityImageSerializer(many=True, read_only=True)
 
     class Meta:
         model = Facility
-        fields = ("id", "complex_id", "name", "description", "capacity", "sports", "amenities", "images")
+        fields = ("id", "complex_id", "name", "description", "capacity", "sports", "amenities", "images", "starting_price")
 
 
 class ComplexSerializer(serializers.ModelSerializer):
+    starting_price = serializers.IntegerField(read_only=True, allow_null=True)
     images = ComplexImageSerializer(many=True, read_only=True)
 
     class Meta:
         model = Complex
-        fields = ("id", "name", "city", "area", "address", "phone", "description", "images")
+        fields = ("id", "name", "city", "area", "address", "phone", "description", "rules", "images", "starting_price")
 
 
 class ComplexDetailSerializer(ComplexSerializer):
@@ -54,7 +56,7 @@ class ComplexViewSet(PublicCatalogViewSet):
     def get_queryset(self):
         if self.action == "list":
             params = self.request.query_params
-            return public_complexes(params.get("q", "").strip(), params.get("city", "").strip())
+            return public_complexes(**discovery_filters(params))
         return public_complexes()
 
     def get_serializer_class(self):
@@ -65,4 +67,5 @@ class ComplexViewSet(PublicCatalogViewSet):
 
 class FacilityViewSet(PublicCatalogViewSet):
     serializer_class = FacilitySerializer
-    queryset = public_facilities()
+    def get_queryset(self):
+        return public_facilities(**discovery_filters(self.request.query_params)) if self.action == "list" else public_facilities()

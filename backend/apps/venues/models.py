@@ -41,7 +41,7 @@ class Complex(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="complexes",
-        limit_choices_to={"role": "manager"}, verbose_name="مالک",
+        verbose_name="مالک",
     )
     name = models.CharField("نام", max_length=160)
     city = models.CharField("شهر", max_length=80, db_index=True)
@@ -51,6 +51,8 @@ class Complex(models.Model):
     description = models.TextField("توضیحات", blank=True)
     status = models.CharField("وضعیت بررسی", max_length=12, choices=Status.choices, default=Status.PENDING)
     active = models.BooleanField("فعال", default=True)
+    rules = models.TextField("مقررات مجموعه", blank=True)
+    moderation_reason = models.TextField("دلیل آخرین تصمیم", blank=True, editable=False)
     objects = ComplexQuerySet.as_manager()
 
     class Meta:

@@ -8,9 +8,10 @@
       <p class="eyebrow">مجموعهٔ ورزشی · {{ complex.city }}{% if complex.area %} · {{ complex.area }}{% endif %}</p>
       <h1>{{ complex.name }}</h1>
       {% if complex.description %}<p>{{ complex.description|linebreaksbr }}</p>{% endif %}
+      {% if complex.rules %}<h2>مقررات مجموعه</h2><p>{{ complex.rules|linebreaksbr }}</p>{% endif %}
       <dl class="facts"><div><dt>نشانی</dt><dd>{{ complex.address }}</dd></div>{% if complex.phone %}<div><dt>تلفن</dt><dd><bdi>{{ complex.phone }}</bdi></dd></div>{% endif %}</dl>
     </div>
-    {% if complex.images.all %}<div class="gallery">{% for image in complex.images.all %}<img src="{{ image.image.url }}" alt="{{ image.alt_text }}" loading="lazy">{% endfor %}</div>{% endif %}
+    {% if complex.images.all %}<div class="gallery">{% for image in complex.images.all %}<img src="{{ image.image.url }}" alt="{{ image.alt_text }}" loading="lazy">{% endfor %}</div>{% else %}<div class="court-art" aria-hidden="true"><span></span></div>{% endif %}
   </div>
   <section class="section">
     <h2>فضاهای ورزشی این مجموعه</h2>
@@ -21,7 +22,7 @@
           <div class="card-body">
             <p class="eyebrow">{{ facility.sports.all|join:"، " }}</p>
             <h3><a href="{% url 'facility-detail' facility.pk %}">{{ facility.name }}</a></h3>
-            <p>گنجایش {{ facility.capacity }} نفر</p>
+            <p>گنجایش {{ facility.capacity }} نفر · {{ facility.amenities.all|join:"، " }}</p>
             <a class="text-link card-link" href="{% url 'facility-detail' facility.pk %}" aria-label="مشاهدهٔ ساعت‌های {{ facility.name }}">مشاهدهٔ ساعت‌ها</a>
           </div>
         </article>

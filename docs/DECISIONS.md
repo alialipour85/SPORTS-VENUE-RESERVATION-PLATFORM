@@ -38,3 +38,6 @@ Mobile routes use DRF's one-token-per-account authentication with explicit local
 Demo complex and facility UUIDs are deterministic. Subsequent seed runs can add future dates while preserving existing data. The homepage uses a badminton court photograph by Darakshanehaluddin under CC0. [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Badminton_court_view.jpg)
 
 Vazirmatn is distributed with its SIL Open Font License in `backend/static/brand`.
+
+## Stage 3
+A submitted application establishes ownership. An applicant keeps their existing customer permissions and gains a separately scoped management workspace. Moderation records the actor, old and new state, reason, and timestamp in Django Admin history. Rejection and suspension require reasons. Reactivation uses the approval action. Public catalog queries share slot availability rules with the schedule. Facility deactivation preserves all reservations.

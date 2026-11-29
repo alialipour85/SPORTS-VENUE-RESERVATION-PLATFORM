@@ -10,6 +10,8 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
+from apps.venues.models import Complex
+
 from .forms import AccountPasswordChangeForm, LoginForm, ProfileForm, RegistrationForm, register_customer
 from .models import User
 from .permissions import customer_reservation_details, is_customer, visible_reservations
@@ -116,4 +118,5 @@ def booking_detail(request, pk):
     if not is_customer(request.user):
         raise PermissionDenied
     reservation = get_object_or_404(customer_reservation_details(request.user), pk=pk)
-    return render(request, "accounts/reservation.html", {"reservation": reservation})
+    support_phone = Complex.objects.filter(pk=reservation.complex_id_snapshot).values_list("phone", flat=True).first()
+    return render(request, "accounts/reservation.html", {"reservation": reservation, "support_phone": support_phone})

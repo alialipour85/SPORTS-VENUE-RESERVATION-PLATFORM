@@ -12,9 +12,11 @@ These endpoints accept `GET`, `HEAD`, and `OPTIONS`. No credentials are required
 | `/api/v1/facilities/{uuid}/` | Returns one facility. |
 | `/health/` | `GET` and `HEAD`. Shallow process check. Returns `{"status":"ok"}` and has no database dependency. |
 
-**Complex** fields are `id`, `name`, `city`, `area`, `address`, `phone`, `description`, and `images`. The public telephone field is the venue contact number.
+Both list routes support `q`, `city`, `area`, `sport`, `amenity`, `min_price`, and `max_price`. City, area, sport and amenity use case-insensitive exact names. Price bounds are inclusive nonnegative integer tomans (up to 18 digits). Malformed bounds yield an empty list. Sport, amenity and price must match the same active facility. The starting price is the lowest matching available upcoming slot price, or null. Disabled slots, closures and active claims are excluded.
 
-**Facility** fields are `id`, `complex_id`, `name`, `description`, `capacity`, `sports`, `amenities`, and `images`. Capacity is a positive integer for the entire facility. Sports and amenities are arrays of names. In both schemas, each image contains an `image` URL and `alt_text`. List ordering is by name and then UUID.
+**Complex** fields are `id`, `name`, `city`, `area`, `address`, `phone`, `description`, `rules`, `starting_price`, and `images`. The public telephone field is the venue contact number.
+
+**Facility** fields are `id`, `complex_id`, `name`, `description`, `capacity`, `starting_price`, `sports`, `amenities`, and `images`. Capacity is a positive integer for the entire facility. Sports and amenities are arrays of names. In both schemas, each image contains an `image` URL and `alt_text`. List ordering is by name and then UUID.
 
 Only approved, active complexes and their active facilities appear. A hidden resource returns the same response as an unknown UUID. No ownership or customer records are serialized.
 

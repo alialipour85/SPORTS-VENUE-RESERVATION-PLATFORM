@@ -8,7 +8,7 @@ from rest_framework.routers import SimpleRouter
 
 from apps.accounts import views as accounts
 from apps.accounts import manager
-from apps.venues import views as venues
+from apps.venues import onboarding, views as venues
 from apps.venues.api import ComplexViewSet, FacilityViewSet
 
 
@@ -27,6 +27,9 @@ router.register("facilities", FacilityViewSet, basename="api-facility")
 
 urlpatterns = [
     path("", venues.home, name="home"),
+    path("complexes/apply/", onboarding.apply, name="complex-apply"),
+    path("manager/complexes/<uuid:complex_pk>/facilities/new/", onboarding.facility_form, name="facility-create"),
+    path("manager/complexes/<uuid:complex_pk>/facilities/<uuid:pk>/edit/", onboarding.facility_form, name="facility-edit"),
     path("complexes/", venues.directory, name="directory"),
     path("complexes/<uuid:pk>/", venues.complex_detail, name="complex-detail"),
     path("facilities/<uuid:pk>/", venues.facility_detail, name="facility-detail"),

@@ -9,7 +9,7 @@
   <div class="card-body">
     <p class="eyebrow">{{ complex.city }}{% if complex.area %} · {{ complex.area }}{% endif %}</p>
     <h3><a href="{% url 'complex-detail' complex.pk %}">{{ complex.name }}</a></h3>
-    <p>{{ complex.facilities.all|length }} فضای ورزشی</p>
+    <p>{% if complex.starting_price != None %}از {{ complex.starting_price }} تومان{% else %}ساعت آزادی موجود نیست{% endif %}</p>
     <a class="text-link card-link" href="{% url 'complex-detail' complex.pk %}" aria-label="مشاهدهٔ فضاهای {{ complex.name }}">مشاهدهٔ فضاها</a>
   </div>
 </article>

@@ -7,7 +7,7 @@ from apps.venues.models import Facility
 from .models import Closure, TimeSlot
 
 
-def available_slots(facility, *, now=None):
+def available_slots(facility=None, *, now=None):
     if now is None:
         now = timezone.now()
     closure = Closure.objects.filter(
@@ -20,7 +20,8 @@ def available_slots(facility, *, now=None):
             Reservation.State.CONFIRMED, Reservation.State.COMPLETED, Reservation.State.NO_SHOW,
         ]) | Q(reservation__state=Reservation.State.HELD, reservation__hold_expires_at__gt=now)
     )
-    return TimeSlot.objects.filter(
-        facility_id=facility.pk, facility__in=Facility.objects.public(),
+    slots = TimeSlot.objects.filter(
+        facility__in=Facility.objects.public(),
         enabled=True, starts_at__gt=now,
     ).filter(~Exists(closure), ~Exists(active_claim))
+    return slots.filter(facility=facility) if facility is not None else slots
