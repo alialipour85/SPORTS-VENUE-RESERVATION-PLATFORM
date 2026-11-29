@@ -1,9 +1,10 @@
 {% extends "base.html" %}
+{% load persian_dates %}
 {% block content %}
 <section class="wrap page"><div class="panel auth">
 <h1>نوبت انتخاب‌شده</h1>
 {% if error %}<p>{{ error }}</p>{% else %}
-<p>{{ facility.name }} · {{ quote.starts_at|date:"Y-m-d H:i" }} تا {{ quote.ends_at|date:"H:i" }} · {{ quote.price }} تومان</p>
+<p>{{ facility.name }} · {{ quote.starts_at|persian_date }} تا {{ quote.ends_at|date:"H:i" }} · {{ quote.price }} تومان</p>
 <p>مهلت این قیمت تا {{ quote.expires_at|date:"H:i:s" }} است. انتخاب نوبت آن را رزرو نمی‌کند.</p>
 <p>ثبت نهایی رزرو در حال حاضر فعال نیست.</p>
 {% endif %}

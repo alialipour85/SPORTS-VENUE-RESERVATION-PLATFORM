@@ -1,6 +1,9 @@
 from django.contrib import admin
 from django.contrib.auth.admin import GroupAdmin, UserAdmin
 from django.contrib.auth.models import Group
+from django.db import models
+
+from apps.core.persian_dates import PersianSplitDateTimeField
 from rest_framework.authtoken.models import TokenProxy
 
 from .forms import RevokingAdminPasswordChangeForm
@@ -10,6 +13,7 @@ from .roles import sync_role_group
 
 @admin.register(User)
 class PlatformUserAdmin(UserAdmin):
+    formfield_overrides = {models.DateTimeField: {"form_class": PersianSplitDateTimeField, "widget": PersianSplitDateTimeField.widget}}
     change_password_form = RevokingAdminPasswordChangeForm
     list_display = (*UserAdmin.list_display, "role")
     list_filter = (*UserAdmin.list_filter, "role")

@@ -1,4 +1,5 @@
 {% extends "admin/base_site.html" %}
+{% load persian_dates %}
 {% load static log %}
 {% block bodyclass %}{{ block.super }} dashboard sport-dashboard{% endblock %}
 {% block nav-breadcrumbs %}{% endblock %}
@@ -39,7 +40,7 @@
       <ul>{% for entry in admin_log %}
         <li><div>
           {% if not entry.is_deletion and entry.get_admin_url %}<a href="{{ entry.get_admin_url }}">{{ entry.object_repr }}</a>{% else %}{{ entry.object_repr }}{% endif %}
-          <small>{{ entry.action_time|date:"j F، H:i" }}</small>
+          <small>{{ entry.action_time|persian_date }}</small>
         </div></li>
       {% empty %}<li>هنوز فعالیتی ثبت نشده است.</li>{% endfor %}</ul>
     </div>

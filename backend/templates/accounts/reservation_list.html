@@ -1,8 +1,9 @@
+{% load persian_dates %}
 {% if page.object_list %}
   <ul class="record-list">
     {% for reservation in page %}
       <li class="panel record">
-        <div><strong>{{ reservation.facility_name }}</strong><p class="muted">{{ reservation.complex_name }} · {{ reservation.starts_at|date:"j F Y، H:i" }}</p></div>
+        <div><strong>{{ reservation.facility_name }}</strong><p class="muted">{{ reservation.complex_name }} · {{ reservation.starts_at|persian_date }}</p></div>
         <span>{{ reservation.get_state_display }}</span>
         {% if manager_view %}<a class="text-link" href="{% url 'manager-reservation' reservation.pk %}">جزئیات رزرو</a>{% else %}<a class="text-link" href="{% url 'booking-detail' reservation.pk %}">جزئیات رزرو</a>{% endif %}
       </li>

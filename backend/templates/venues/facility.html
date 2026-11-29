@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load persian_dates %}
 {% load humanize %}
 {% block title %}{{ facility.name }} | ورزش‌یار{% endblock %}
 {% block content %}
@@ -22,17 +23,17 @@
     <h2>ساعت‌های آزاد پیش رو</h2>
     <p class="muted">زمان‌ها به وقت تهران هستند. انتخاب یک نوبت آن را نگه نمی‌دارد.</p>
     <form method="get" class="filter panel">
-      <label>تاریخ <input name="date" type="date" value="{{ day|date:'Y-m-d' }}"></label>
+      <label>تاریخ شمسی <input name="date" type="text" inputmode="numeric" dir="ltr" placeholder="۱۴۰۵/۰۸/۰۸" value="{{ day|persian_date:'input' }}"></label>
       <button class="button">نمایش نوبت‌ها</button>
-      {% if previous_day %}<a href="?date={{ previous_day|date:'Y-m-d' }}">روز قبل</a>{% endif %}
-      {% if next_day %}<a href="?date={{ next_day|date:'Y-m-d' }}">روز بعد</a>{% endif %}
+      {% if previous_day %}<a href="?date={{ previous_day|persian_date:'input'|urlencode }}">روز قبل</a>{% endif %}
+      {% if next_day %}<a href="?date={{ next_day|persian_date:'input'|urlencode }}">روز بعد</a>{% endif %}
     </form>
     {{ date_errors }}
     {% if slots %}
       <ul class="slots">
         {% for slot in slots %}
           <li class="panel slot">
-            <div><time datetime="{{ slot.starts_at|date:'c' }}">{{ slot.starts_at|date:"l، j F Y" }}</time><span class="slot-time"><bdi>{{ slot.starts_at|date:"H:i" }}</bdi> تا <bdi>{{ slot.ends_at|date:"H:i" }}</bdi>{% if slot.starts_at|date:"Y-m-d" != slot.ends_at|date:"Y-m-d" %} ({{ slot.ends_at|date:"j F Y" }}){% endif %}</span></div>
+            <div><time datetime="{{ slot.starts_at|date:'c' }}">{{ slot.starts_at|persian_date:"day" }}</time><span class="slot-time"><bdi>{{ slot.starts_at|date:"H:i" }}</bdi> تا <bdi>{{ slot.ends_at|date:"H:i" }}</bdi>{% if slot.starts_at|date:"Y-m-d" != slot.ends_at|date:"Y-m-d" %} ({{ slot.ends_at|persian_date:"full" }}){% endif %}</span></div>
             <span>{{ slot.duration_minutes }} دقیقه ·
             {% if slot.bookable %}آزاد{% elif slot.status == 'held' %}موقتاً در انتظار پرداخت{% elif slot.status == 'occupied' %}رزروشده{% elif slot.status == 'past' %}گذشته{% else %}غیرفعال{% endif %}</span>
             <strong><bdi>{{ slot.price|intcomma:False }}</bdi> تومان</strong>

@@ -3,16 +3,17 @@ from datetime import time, timedelta
 from django import forms
 from django.utils import timezone
 
+from apps.core.persian_dates import PersianDateField
+
 from .planning import candidates, local_instant
 
-DATE = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
 CLOCK = forms.TimeInput(attrs={"type": "time"}, format="%H:%M")
 MAX_PRICE = 2**63 - 1
 
 
 class RangeForm(forms.Form):
-    first = forms.DateField(label="از تاریخ", widget=DATE)
-    last = forms.DateField(label="تا تاریخ", widget=DATE)
+    first = PersianDateField(label="از تاریخ (شمسی)")
+    last = PersianDateField(label="تا تاریخ (شمسی)")
 
     def clean(self):
         data = super().clean()
@@ -47,7 +48,7 @@ class RuleForm(RangeForm):
 
 
 class IntervalForm(forms.Form):
-    date = forms.DateField(label="تاریخ", widget=DATE)
+    date = PersianDateField(label="تاریخ (شمسی)")
     opens = forms.TimeField(label="شروع", widget=CLOCK)
     closes = forms.TimeField(label="پایان", widget=CLOCK)
 

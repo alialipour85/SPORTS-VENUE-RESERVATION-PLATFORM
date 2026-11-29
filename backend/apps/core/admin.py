@@ -1,4 +1,7 @@
 from django.contrib import admin
+from django.db import models
+
+from .persian_dates import persian_date
 
 from apps.accounts.permissions import (
     can_oversee, visible_collections, visible_payments, visible_refunds, visible_reservations,
@@ -9,7 +12,27 @@ from apps.reviews.models import Review
 from apps.schedules.models import Closure, TimeSlot, WeeklyAvailabilityRule
 
 
+def date_column(field):
+    @admin.display(description=field.verbose_name, ordering=field.name, empty_value="—")
+    def display(obj):
+        return persian_date(getattr(obj, field.name)) or None
+
+    display.__name__ = f"persian_{field.name}"
+    return display
+
+
 class ReadOnlyAdmin(admin.ModelAdmin):
+    def get_list_display(self, request):
+        columns = {field.name: date_column(field) for field in self.model._meta.fields
+                   if isinstance(field, models.DateField)}
+        return tuple(columns.get(name, name) for name in super().get_list_display(request))
+
+    def get_exclude(self, request, obj=None):
+        return [field.name for field in self.model._meta.fields if isinstance(field, models.DateField)]
+
+    def get_readonly_fields(self, request, obj=None):
+        return tuple(date_column(field) for field in self.model._meta.fields if isinstance(field, models.DateField))
+
     def has_add_permission(self, request):
         return False
 
@@ -28,7 +51,7 @@ class OversightAdmin(ReadOnlyAdmin):
 @admin.register(TimeSlot)
 class SlotAdmin(ReadOnlyAdmin):
     list_display = ("facility", "starts_at", "ends_at", "price", "enabled")
-    list_filter = ("enabled", "starts_at")
+    list_filter = ("enabled",)
     search_fields = ("facility__name",)
 
 

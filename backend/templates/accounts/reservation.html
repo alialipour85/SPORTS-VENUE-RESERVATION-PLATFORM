@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load persian_dates %}
 {% load humanize %}
 {% block title %}جزئیات رزرو | ورزش‌یار{% endblock %}
 {% block content %}
@@ -10,9 +11,9 @@
       <div><dt>مجموعه</dt><dd>{{ reservation.complex_name }}</dd></div>
       <div><dt>نشانی</dt><dd>{{ reservation.address }}</dd></div>
       <div><dt>وضعیت</dt><dd>{{ reservation.get_state_display }}</dd></div>
-      <div><dt>زمان شروع</dt><dd>{{ reservation.starts_at|date:"j F Y، H:i" }}</dd></div>
-      <div><dt>مهلت لغو رزرو تأییدشده</dt><dd>{{ reservation.cancellation_cutoff_at|date:"j F Y، H:i" }}</dd></div>
-      <div><dt>زمان پایان</dt><dd>{{ reservation.ends_at|date:"j F Y، H:i" }}</dd></div>
+      <div><dt>زمان شروع</dt><dd>{{ reservation.starts_at|persian_date }}</dd></div>
+      <div><dt>مهلت لغو رزرو تأییدشده</dt><dd>{{ reservation.cancellation_cutoff_at|persian_date }}</dd></div>
+      <div><dt>زمان پایان</dt><dd>{{ reservation.ends_at|persian_date }}</dd></div>
       <div><dt>مبلغ</dt><dd><bdi>{{ reservation.amount|intcomma:False }}</bdi> تومان</dd></div>
       <div><dt>روش پرداخت</dt><dd>{{ reservation.get_payment_method_display }}</dd></div>
     </dl>

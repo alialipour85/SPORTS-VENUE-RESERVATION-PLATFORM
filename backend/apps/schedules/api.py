@@ -1,4 +1,5 @@
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.forms import DateField
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -14,6 +15,11 @@ from .availability import issue_quote, slot_cards
 from .forms import RangeForm
 
 
+class ApiRangeForm(RangeForm):
+    first = DateField(input_formats=["%Y-%m-%d"])
+    last = DateField(input_formats=["%Y-%m-%d"])
+
+
 class SlotsView(APIView):
     permission_classes = (AllowAny,)
     authentication_classes = ()
@@ -23,7 +29,7 @@ class SlotsView(APIView):
         now = timezone.now()
         today = timezone.localtime(now).date().isoformat()
         first = request.query_params.get("first", today)
-        form = RangeForm({"first": first, "last": request.query_params.get("last", first)})
+        form = ApiRangeForm({"first": first, "last": request.query_params.get("last", first)})
         if not form.is_valid():
             raise ValidationError(form.errors.get_json_data())
         return Response({"server_time": now, "timezone": "Asia/Tehran", "results": list(
