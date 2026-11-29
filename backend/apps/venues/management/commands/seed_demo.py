@@ -3,6 +3,8 @@ from datetime import datetime, time, timedelta
 from uuid import NAMESPACE_URL, uuid5
 
 from django.conf import settings
+from django.contrib.staticfiles import finders
+from django.core.files import File
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
@@ -10,7 +12,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.accounts.models import User
-from apps.schedules.models import Closure, TimeSlot
+from apps.schedules.models import Closure, TimeSlot, WeeklyAvailabilityRule
 from apps.venues.models import Amenity, Complex, Facility, SportType
 
 OWNER_USERNAME = "_varzeshyar_demo_owner"
@@ -100,6 +102,9 @@ class Command(BaseCommand):
             )
             if complex_.owner_id != owner.pk:
                 raise CommandError("A sample complex identifier is already in use.")
+            if not complex_.images.exists():
+                with open(finders.find(f"venues/{slug}.webp"), "rb") as source:
+                    complex_.images.create(image=File(source, name=f"{slug}.webp"), alt_text=name)
             for facility_data in facilities:
                 self.seed_facility(complex_, facility_data, tomorrow)
         self.stdout.write(self.style.SUCCESS("Demo catalog is ready."))
@@ -117,6 +122,10 @@ class Command(BaseCommand):
             facility.sports.add(SportType.objects.get_or_create(name=sport)[0])
             facility.amenities.set([Amenity.objects.get_or_create(name=name)[0] for name in amenities])
 
+        WeeklyAvailabilityRule.objects.get_or_create(
+            facility=facility, weekday=tomorrow.weekday(), start_time=time(16), end_time=time(19),
+            slot_minutes=60, gap_minutes=0, price=price,
+        )
         for offset in (0, 2, 4):
             day = tomorrow + timedelta(days=offset)
             for hour in (16, 17, 18):

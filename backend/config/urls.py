@@ -8,6 +8,7 @@ from rest_framework.routers import SimpleRouter
 
 from apps.accounts import views as accounts
 from apps.accounts import manager
+from apps.schedules import api as schedules_api, views as schedules
 from apps.venues import onboarding, views as venues
 from apps.venues.api import ComplexViewSet, FacilityViewSet
 
@@ -32,6 +33,7 @@ urlpatterns = [
     path("manager/complexes/<uuid:complex_pk>/facilities/<uuid:pk>/edit/", onboarding.facility_form, name="facility-edit"),
     path("complexes/", venues.directory, name="directory"),
     path("complexes/<uuid:pk>/", venues.complex_detail, name="complex-detail"),
+    path("facilities/<uuid:pk>/slots/<int:slot_pk>/quote/", schedules.web_quote, name="web-slot-quote"),
     path("facilities/<uuid:pk>/", venues.facility_detail, name="facility-detail"),
     path("accounts/login/", accounts.AccountLoginView.as_view(redirect_authenticated_user=True), name="login"),
     path("accounts/logout/", accounts.logout, name="logout"),
@@ -40,6 +42,10 @@ urlpatterns = [
     path("accounts/password/change/", accounts.change_password, name="change-password"),
     path("bookings/", accounts.my_bookings, name="my-bookings"),
     path("bookings/<uuid:pk>/", accounts.booking_detail, name="booking-detail"),
+    path("manager/complexes/<uuid:complex_pk>/facilities/<uuid:pk>/schedule/", schedules.schedule, name="facility-schedule"),
+    path("manager/complexes/<uuid:complex_pk>/facilities/<uuid:pk>/schedule/<int:slot_pk>/", schedules.slot_edit, name="facility-slot-edit"),
+    path("api/v1/facilities/<uuid:pk>/slots/", schedules_api.SlotsView.as_view(), name="facility-slots"),
+    path("api/v1/facilities/<uuid:pk>/slots/<int:slot_pk>/quote/", schedules_api.QuoteView.as_view(), name="facility-quote"),
     path("manager/", manager.dashboard, name="manager-dashboard"),
     path("manager/complexes/<uuid:pk>/", manager.complex_detail, name="manager-complex"),
     path("manager/complexes/<uuid:complex_pk>/facilities/<uuid:pk>/", manager.facility_detail, name="manager-facility"),

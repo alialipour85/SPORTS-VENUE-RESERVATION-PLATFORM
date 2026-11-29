@@ -12,6 +12,7 @@
         <li class="panel record">
           <a class="text-link" href="{% url 'manager-facility' complex.pk facility.pk %}">{{ facility.name }}</a>
           <a href="{% url 'facility-edit' complex.pk facility.pk %}">ویرایش</a>
+          <a href="{% url 'facility-schedule' complex.pk facility.pk %}">زمان‌بندی</a>
           <span>{% if facility.active %}فعال{% else %}غیرفعال{% endif %}</span>
         </li>
       {% empty %}<li class="empty">فضای ورزشی ثبت نشده است.</li>{% endfor %}

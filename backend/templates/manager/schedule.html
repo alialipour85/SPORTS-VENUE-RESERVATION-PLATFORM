@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="wrap page">
+<h1>زمان‌بندی {{ facility.name }}</h1>
+<p>ساعت‌ها به وقت تهران هستند. برای اصلاح زمان، بازهٔ قبلی را غیرفعال و بازهٔ جایگزین بسازید.</p>
+<div class="card-grid section">
+<form class="panel venue-form" method="post">{% csrf_token %}<h2>بازهٔ تکی</h2>{{ slot.as_p }}<button class="button" name="action" value="slot">ثبت بازه</button></form>
+<form class="panel venue-form" method="post">{% csrf_token %}<h2>ساخت از قانون هفتگی</h2>{{ rule.as_p }}
+<p>بخش کوتاه انتهای ساعت کاری کنار گذاشته می‌شود. فقط بازه‌های «قابل ثبت» اعمال می‌شوند.</p>
+<button class="button" name="action" value="preview">پیش‌نمایش</button>
+{% if digest %}<input type="hidden" name="preview" value="{{ digest }}"><button class="button" name="action" value="generate">اعمال پیش‌نمایش</button>{% endif %}
+</form>
+<form class="panel venue-form" method="post">{% csrf_token %}<h2>تعطیلی و تعمیرات</h2>{{ closure.as_p }}<button class="button" name="action" value="close">ثبت تعطیلی</button></form>
+</div>
+{% if rows %}<h2>نتیجهٔ پیش‌نمایش</h2><ul class="record-list">{% for start,end,state in rows %}
+<li>{{ start|date:"Y-m-d H:i" }} تا {{ end|date:"H:i" }} · {{ state }}</li>
+{% endfor %}</ul>{% endif %}
+<h2>بازه‌های پیش رو</h2>
+<ul class="record-list">{% for slot in slots %}<li class="panel record">{{ slot.starts_at|date:"Y-m-d H:i" }} تا {{ slot.ends_at|date:"H:i" }} · {{ slot.price }} تومان
+{% if not slot.enabled %} · غیرفعال{% endif %}
+<a href="{% url 'facility-slot-edit' facility.complex_id facility.pk slot.pk %}">ویرایش قیمت یا غیرفعال‌سازی</a>
+</li>{% empty %}<li>بازه‌ای ثبت نشده است.</li>{% endfor %}</ul>
+<h2>تعطیلی‌های پیش رو</h2>
+<ul>{% for closure in closures %}<li>{{ closure.starts_at|date:"Y-m-d H:i" }} تا {{ closure.ends_at|date:"Y-m-d H:i" }} · {{ closure.reason }}</li>{% empty %}<li>تعطیلی ثبت نشده است.</li>{% endfor %}</ul>
+</div>{% endblock %}

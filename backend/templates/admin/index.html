@@ -1,0 +1,48 @@
+{% extends "admin/base_site.html" %}
+{% load static log %}
+{% block bodyclass %}{{ block.super }} dashboard sport-dashboard{% endblock %}
+{% block nav-breadcrumbs %}{% endblock %}
+{% block nav-sidebar %}{% endblock %}
+{% block content_title %}{% endblock %}
+{% block content %}
+<section class="admin-hero">
+  <div><h1>پنل مدیریت ورزش‌یار</h1><a href="{% url 'home' %}">مشاهدهٔ سایت ←</a></div>
+  {% if pending_complexes != None %}
+    <a class="admin-queue" href="{% url 'admin:venues_complex_changelist' %}?status__exact=pending">
+      <strong>{{ pending_complexes }}</strong><span>مجموعه در انتظار بررسی ←</span>
+    </a>
+  {% endif %}
+</section>
+<div class="admin-workspace">
+  <section aria-labelledby="manage-title">
+    <h2 id="manage-title">بخش‌های مدیریت</h2>
+    <div class="admin-apps">
+      {% for app in app_list %}
+      <article class="admin-card">
+        <h3><a href="{{ app.app_url }}">{{ app.name }}</a></h3>
+        <ul>
+          {% for model in app.models %}
+            <li>
+              {% if model.admin_url %}<a href="{{ model.admin_url }}">{{ model.name }}</a>{% else %}<span>{{ model.name }}</span>{% endif %}
+              {% if model.add_url %}<a class="admin-add" href="{{ model.add_url }}" aria-label="افزودن به {{ model.name }}">+</a>{% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      </article>
+      {% empty %}<p>بخش مدیریتی در دسترس نیست.</p>{% endfor %}
+    </div>
+  </section>
+  <details class="admin-activity-panel">
+    <summary>فعالیت‌های اخیر من</summary>
+    <div class="admin-card admin-activity">
+      {% get_admin_log 6 as admin_log for_user user %}
+      <ul>{% for entry in admin_log %}
+        <li><div>
+          {% if not entry.is_deletion and entry.get_admin_url %}<a href="{{ entry.get_admin_url }}">{{ entry.object_repr }}</a>{% else %}{{ entry.object_repr }}{% endif %}
+          <small>{{ entry.action_time|date:"j F، H:i" }}</small>
+        </div></li>
+      {% empty %}<li>هنوز فعالیتی ثبت نشده است.</li>{% endfor %}</ul>
+    </div>
+  </details>
+</div>
+{% endblock %}

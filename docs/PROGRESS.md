@@ -49,3 +49,7 @@ Reservation creation, lifecycle transitions, payment mutations, manager schedule
 
 ## Stage 3
 Implemented complex applications, audited moderation, owner-scoped facility creation/editing, image validation and re-encoding, and filtered discovery with availability-based prices. The demo seed provides three approved complexes and a pending example across two cities. PostgreSQL acceptance coverage includes rejection, approval, suspension, reactivation, cross-owner denial, deactivation, image checks, price filters, and private historical access. Checkout and automated cancellation remain part of the booking lifecycle stage.
+
+## Stage 4
+
+Implemented owner-scoped manager scheduling, weekly preview/apply, closure conflict checks, price and disable actions, PostgreSQL history protection, day navigation, public availability, and short-lived signed quotes for customers. Checkout, stale hold cleanup during checkout, and payment transitions are planned for stage 5.

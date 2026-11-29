@@ -3,15 +3,16 @@
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="utf-8">
+  <link rel="icon" type="image/png" href="{% static 'brand/football.png' %}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}ورزش‌یار{% endblock %}</title>
-  <link rel="stylesheet" href="{% static 'brand/site.css' %}">
+  <link rel="stylesheet" href="{% static 'brand/site.css' %}?v=schedule-1">
 </head>
 <body>
   <a class="skip-link" href="#content">پرش به محتوا</a>
   <header class="site-header">
     <div class="wrap header-row">
-      <a class="brand" href="{% url 'home' %}"><span class="brand-mark" aria-hidden="true"></span> ورزش‌یار</a>
+      <a class="brand" href="{% url 'home' %}"><img class="brand-mark" src="{% static 'brand/football.png' %}" width="38" height="38" alt=""> ورزش‌یار</a>
       <nav class="main-nav" aria-label="ناوبری اصلی">
         <a href="{% url 'home' %}">خانه</a>
         <a href="{% url 'directory' %}">مجموعه‌های ورزشی</a>
@@ -23,6 +24,9 @@
         {% endif %}
       </nav>
       <div class="account-nav">
+        {% if request.user.is_active and request.user.is_staff and request.user.role == "administrator" %}
+          <a class="button admin-entry" href="{% url 'admin:index' %}">پنل مدیریت</a>
+        {% endif %}
         {% if request.user.is_authenticated %}
           <a href="{% url 'profile' %}">حساب من</a>
           <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="button button-outline" type="submit">خروج</button></form>
@@ -43,7 +47,7 @@
   </main>
   <footer class="site-footer">
     <div class="wrap footer-row">
-      <a class="brand" href="{% url 'home' %}"><span class="brand-mark" aria-hidden="true"></span> ورزش‌یار</a>
+      <a class="brand" href="{% url 'home' %}"><img class="brand-mark" src="{% static 'brand/football.png' %}" width="38" height="38" alt=""> ورزش‌یار</a>
       <a href="{% url 'complex-apply' %}">درخواست ثبت مجموعه</a>
       <a href="{% url 'directory' %}">مرور مجموعه‌ها</a>
     </div>

@@ -1,7 +1,12 @@
+from datetime import timedelta
+
 from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, render
 
-from apps.schedules.services import available_slots
+from django.utils import timezone
+
+from apps.schedules.availability import slot_cards
+from apps.schedules.forms import RangeForm
 
 from .catalog import discovery_filters, public_complexes, public_facilities
 from .models import Complex
@@ -28,7 +33,15 @@ def complex_detail(request, pk):
 
 def facility_detail(request, pk):
     facility = get_object_or_404(public_facilities(), pk=pk)
+    now = timezone.now()
+    today = timezone.localdate(now)
+    requested = request.GET.get("date", today.isoformat())
+    form = RangeForm({"first": requested, "last": requested})
+    day = form.cleaned_data["first"] if form.is_valid() else today
     return render(request, "venues/facility.html", {
         "facility": facility,
-        "slots": available_slots(facility)[:20],
+        "slots": list(slot_cards(facility, day, day, now)),
+        "day": day, "date_errors": form.errors,
+        "previous_day": day - timedelta(days=1) if day > today else None,
+        "next_day": day + timedelta(days=1) if day < today + timedelta(days=180) else None,
     })

@@ -80,3 +80,12 @@ Complex moderation states are `pending`, `approved`, `rejected`, and `suspended`
 | 429 | `throttled` | The current login or registration window is full. |
 
 Checkout, reservation state transitions, and payment mutations are pending.
+
+## Facility schedule and checkout quote
+
+| Method and path | Behavior |
+| --- | --- |
+| `GET /api/v1/facilities/{uuid}/slots/?first=YYYY-MM-DD&last=YYYY-MM-DD` | Public. Inclusive Tehran local dates, up to 31 days, from today through 180 days ahead. Omit both for today, or just `last` for a single day. Results include integer slot ID, ISO 8601 start/end with offset, duration in minutes, price, currency `TOMAN`, bookable flag, and status (`available`, `held`, `occupied`, `disabled`, or `past`). Top-level fields include `server_time` and `timezone`. |
+| `POST /api/v1/facilities/{uuid}/slots/{integer}/quote/` | Authenticated customer token. Empty body. Returns signed `quote`, expiry, slot, starts/ends, price, currency, `cancellation_minutes`, and `cancellation_cutoff_at`. Valid for up to 300 seconds and never beyond slot start. Ineligible slots return HTTP 400 and nonpublic facilities return 404. |
+
+Quotes allocate no occupancy. Booking creation must lock facility and slot, expire stale holds and compare the accepted quote with current eligible conditions before allocating a claim. This stage exposes availability and quotes. Booking creation is scheduled for stage 5.

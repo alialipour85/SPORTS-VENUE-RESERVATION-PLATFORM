@@ -7,6 +7,7 @@ from apps.accounts.forms import INVALID_LOGIN
 from apps.accounts.models import User
 from apps.accounts.services import auth_retry_after
 from apps.accounts.views import rate_limit_response
+from apps.venues.models import Complex
 
 
 class PlatformAdminAuthenticationForm(AdminAuthenticationForm):
@@ -23,6 +24,12 @@ class PlatformAdminSite(AdminSite):
 
     def has_permission(self, request):
         return super().has_permission(request) and request.user.role == User.Role.ADMINISTRATOR
+
+    def index(self, request, extra_context=None):
+        context = dict(extra_context or {})
+        if self._registry[Complex].has_view_or_change_permission(request):
+            context["pending_complexes"] = Complex.objects.filter(status=Complex.Status.PENDING).count()
+        return super().index(request, context)
 
     @method_decorator(csrf_protect)
     def login(self, request, extra_context=None):

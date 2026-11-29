@@ -5,7 +5,7 @@
 <div class="wrap">
   <section class="hero">
     <div class="hero-copy">
-      <h1>فضای مناسب<br><em>ورزش‌تان</em> را پیدا کنید</h1>
+      <h1>برای بازی بعدی،<br><em>زمین پیدا کنید</em></h1>
       <p>مجموعه‌های ورزشی را مرور کنید، زمین یا سالن مناسب را پیدا کنید و ساعت‌های آزاد آن را ببینید.</p>
       <form class="hero-search" action="{% url 'directory' %}" method="get" role="search">
         <label class="visually-hidden" for="home-q">نام مجموعه، ورزش یا شهر</label>
@@ -15,9 +15,15 @@
       <a class="text-link" href="{% url 'directory' %}">مشاهدهٔ همهٔ مجموعه‌ها</a>
     </div>
     <figure class="hero-photo">
-      <img src="{% static 'brand/court.jpg' %}" alt="تصویر یک سالن سرپوشیدهٔ بدمینتون" fetchpriority="high">
+      <img src="{% static 'venues/aftab.webp' %}" alt="نمای زمین تنیس مجموعهٔ نمونهٔ آفتاب" fetchpriority="high">
     </figure>
   </section>
+  <nav class="sport-links" aria-label="جست‌وجو بر اساس ورزش">
+    <a href="{% url 'directory' %}?sport=فوتسال"><span aria-hidden="true">⚽</span> فوتسال</a>
+    <a href="{% url 'directory' %}?sport=تنیس"><span aria-hidden="true">🎾</span> تنیس</a>
+    <a href="{% url 'directory' %}?sport=والیبال"><span aria-hidden="true">🏐</span> والیبال</a>
+    <a href="{% url 'directory' %}?sport=بدمینتون"><span aria-hidden="true">🏸</span> بدمینتون</a>
+  </nav>
   <section class="section">
     <div class="section-heading">
       <h2>مجموعه‌های ورزشی</h2>

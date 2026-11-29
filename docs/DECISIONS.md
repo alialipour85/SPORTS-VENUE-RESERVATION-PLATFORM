@@ -41,3 +41,9 @@ Vazirmatn is distributed with its SIL Open Font License in `backend/static/brand
 
 ## Stage 3
 A submitted application establishes ownership. An applicant keeps their existing customer permissions and gains a separately scoped management workspace. Moderation records the actor, old and new state, reason, and timestamp in Django Admin history. Rejection and suspension require reasons. Reactivation uses the approval action. Public catalog queries share slot availability rules with the schedule. Facility deactivation preserves all reservations.
+
+## Stage 4 scheduling
+
+Manager writes lock the facility first. Closure writes also lock overlapping slots in primary-key order. A conflicting active claim rejects the entire closure and identifies the affected slots. Otherwise the closure disables overlapping slots. Expired holds do not hide availability. They remain subject to cleanup inside the future booking transaction.
+
+Generation previews up to 31 inclusive calendar days within the next 180 days. A weekly rule uses Tehran local time, 15-minute minimum duration, and an optional gap. Overnight ranges are rejected. Only complete intervals are generated. Applying a preview skips explicitly displayed past, closed, overlapping and duplicate intervals. It atomically writes all remaining candidates and rechecks the preview under the facility lock. Existing slot times are corrected by replacement. PostgreSQL protects the interval and facility of any slot with reservation history, and the existing exclusion constraint prevents enabled overlaps.

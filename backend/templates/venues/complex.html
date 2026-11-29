@@ -3,7 +3,7 @@
 {% block content %}
 <div class="wrap page">
   <nav class="breadcrumb" aria-label="مسیر صفحه"><a href="{% url 'directory' %}">مجموعه‌ها</a> <span aria-hidden="true">/</span> <span aria-current="page">{{ complex.name }}</span></nav>
-  <div class="detail panel">
+  <div class="detail panel venue-overview">
     <div>
       <p class="eyebrow">مجموعهٔ ورزشی · {{ complex.city }}{% if complex.area %} · {{ complex.area }}{% endif %}</p>
       <h1>{{ complex.name }}</h1>
