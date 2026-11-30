@@ -11,7 +11,19 @@
   --club-card-shadow: 0 12px 30px #050b1580;
 }
 body { background-color: var(--club-surface); }
-.site-header { border-color: var(--line); }
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  border-color: var(--line);
+  background: var(--white);
+}
+@supports (backdrop-filter: blur(1px)) {
+  .site-header { background: rgb(250 253 252 / .78); backdrop-filter: blur(14px) saturate(145%); }
+  [data-theme="dark"] .site-header { background: rgb(21 34 53 / .78); }
+}
+html { scroll-padding-top: 95px; }
+.skip-link:focus { z-index: 40; }
 .main-nav a { padding: .35rem .7rem; border-radius: 10px; }
 .main-nav a:hover { background: var(--surface); text-decoration: none; }
 
