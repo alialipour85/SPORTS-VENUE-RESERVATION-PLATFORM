@@ -1,10 +1,13 @@
 {% extends "base.html" %}
 {% load persian_dates %}
-{% load humanize %}
+{% load humanize static %}
 {% block title %}جزئیات رزرو | ورزش‌یار{% endblock %}
 {% block content %}
 <section class="wrap page">
   <h1>جزئیات رزرو</h1>
+  {% if reservation.state == "expired" %}<p class="notice notice-warning">مهلت پرداخت تمام شد و نوبت آزاد شده است.
+  {% if public_facility %}<a href="{% url 'facility-detail' public_facility %}">بررسی نوبت‌های موجود</a>{% endif %}</p>{% endif %}
+  {% include "accounts/payment_feedback.html" %}
   <div class="panel detail">
     <h2>{{ reservation.facility_name }}</h2>
     <dl class="facts">
@@ -17,6 +20,32 @@
       <div><dt>مبلغ</dt><dd><bdi>{{ reservation.amount|intcomma:False }}</bdi> تومان</dd></div>
       <div><dt>روش پرداخت</dt><dd>{{ reservation.get_payment_method_display }}</dd></div>
     </dl>
+    {% if reservation.cancellation_policy %}
+      <details class="notice"><summary>سیاست لغو ثبت‌شده برای این رزرو</summary>
+        {% include "accounts/cancellation_terms.html" with tiers=reservation.cancellation_policy %}
+      </details>
+    {% endif %}
+    {% if manager_view %}
+      {% if reservation.contact_name or reservation.contact_phone %}
+        <p>تماس ثبت‌شده هنگام رزرو · {{ reservation.contact_name }}{% if reservation.contact_phone %} · <a href="tel:{{ reservation.contact_phone }}"><bdi>{{ reservation.contact_phone }}</bdi></a>{% endif %}</p>
+      {% else %}<p class="muted">اطلاعات تماس برای این رزرو ثبت نشده است.</p>{% endif %}
+      {% if reservation.payment_method == "demo" %}
+        <ul class="record-list">{% for payment in reservation.payment_attempts.all %}
+          <li>پرداخت آزمایشی · {{ payment.get_state_display }} · {{ payment.amount }} تومان</li>
+        {% empty %}<li>تلاش پرداخت ثبت نشده است.</li>{% endfor %}</ul>
+      {% endif %}
+    {% endif %}
+    {% if reservation.notes %}<p>{{ reservation.notes }}</p>{% endif %}
+    {% if reservation.payment_method == "at_venue" and reservation.state != "cancelled" %}
+      <p>{% if reservation.collection %}وجه در محل دریافت شده است · {{ reservation.collection.collected_at|persian_date }}{% else %}وجه در محل هنوز دریافت نشده است.{% endif %}</p>
+    {% endif %}
+    {% if reservation.payment_method == "wallet" %}<p class="notice">پرداخت رزرو از کیف پول ثبت شده است.</p>{% endif %}
+    {% if wallet_refund %}<p class="notice"><bdi>{{ wallet_refund|intcomma:False }}</bdi> تومان به <a href="{% url 'wallet' %}">کیف پول</a> برگشت.</p>{% endif %}
+    {% if reservation.state == "held" and server_now %}
+      <p>مهلت پرداخت تا {{ reservation.hold_expires_at|persian_date }} ·
+      <bdi data-hold-expires="{{ reservation.hold_expires_at|date:'U' }}" data-server-now="{{ server_now|date:'U' }}"></bdi></p>
+      <script src="{% static 'brand/booking.js' %}" defer></script>
+    {% endif %}
     {% if not manager_view and reservation.visible_payments %}
       <h3>تلاش‌های پرداخت</h3>
       <ul class="record-list">
@@ -25,12 +54,61 @@
             {% if payment.visible_refund %}
               <p>بازپرداخت{% if payment.visible_refund.simulated %} آزمایشی{% endif %} · <bdi>{{ payment.visible_refund.amount|intcomma:False }}</bdi> تومان</p>
             {% endif %}
+            {% if payment.state == "pending" and "retry_payment" in actions %}
+            <div class="booking-actions">
+              <form method="post" action="{% url 'booking-action' reservation.pk 'success' %}">{% csrf_token %}<input type="hidden" name="attempt_id" value="{{ payment.pk }}"><button class="button">پرداخت موفق آزمایشی</button></form>
+              <form method="post" action="{% url 'booking-action' reservation.pk 'failure' %}">{% csrf_token %}<input type="hidden" name="attempt_id" value="{{ payment.pk }}"><button class="button button-outline">شبیه‌سازی شکست</button></form>
+              <form method="post" action="{% url 'booking-action' reservation.pk 'payment_cancel' %}">{% csrf_token %}<input type="hidden" name="attempt_id" value="{{ payment.pk }}"><button class="button button-outline">انصراف از پرداخت</button></form>
+            </div>
+            {% endif %}
           </li>
         {% endfor %}
       </ul>
     {% endif %}
     {% if not manager_view and reservation.visible_collection %}
       <p>دریافت در محل · <bdi>{{ reservation.visible_collection.amount|intcomma:False }}</bdi> تومان</p>
+    {% endif %}
+    <div class="booking-actions">
+      {% if "retry_payment" in actions %}<form method="post" action="{% url 'booking-action' reservation.pk 'retry_payment' %}">{% csrf_token %}<button class="button button-outline">تلاش مجدد پرداخت</button></form>{% endif %}
+      {% if "cancel" in actions %}
+        {% if manager_view %}
+          <form method="post" action="{% url 'manager-booking-action' reservation.pk 'cancel' %}" data-confirm="با لغو این رزرو، نوبت آزاد می‌شود. برای پرداخت آزمایشی موفق، بازپرداخت آزمایشی ثبت می‌شود.">{% csrf_token %}
+            <label>دلیل لغو <span class="venue-required">اجباری</span><input name="reason" required maxlength="250"></label><button class="button button-outline">لغو رزرو</button>
+          </form>
+        {% else %}
+          <form method="post" action="{% url 'booking-action' reservation.pk 'cancel' %}" data-confirm="{% if refund_notice %}{{ refund_notice }}{% else %}با لغو این رزرو، نوبت آزاد می‌شود.{% endif %}">{% csrf_token %}<button class="button button-outline">لغو رزرو</button></form>
+        {% endif %}
+      {% endif %}
+      {% if cancel_disabled and not manager_view %}
+        <div class="cancel-blocked"><button class="button button-outline" type="button" disabled>لغو رزرو</button>
+          <p class="muted">{% if cutoff_hours %}کمتر از {{ cutoff_hours }} ساعت تا شروع رزرو مانده و لغو امکان‌پذیر نیست.{% else %}مهلت لغو این رزرو گذشته است.{% endif %}</p></div>
+      {% endif %}
+      {% if "completed" in actions %}<form method="post" action="{% url 'manager-booking-action' reservation.pk 'completed' %}" data-confirm="با تأیید این اقدام، رزرو به‌عنوان انجام‌شده ثبت می‌شود. دریافت وجه در محل جداگانه ثبت می‌شود.">{% csrf_token %}<button class="button">ثبت انجام رزرو</button></form>{% endif %}
+      {% if "no_show" in actions %}<form method="post" action="{% url 'manager-booking-action' reservation.pk 'no_show' %}" data-confirm="با تأیید این اقدام، عدم حضور مشتری برای این رزرو ثبت می‌شود.">{% csrf_token %}<button class="button button-outline">ثبت عدم حضور</button></form>{% endif %}
+      {% if "collect" in actions %}<form method="post" action="{% url 'manager-booking-action' reservation.pk 'collect' %}" data-confirm="با تأیید این اقدام، دریافت مبلغ رزرو در محل ثبت می‌شود.">{% csrf_token %}<button class="button">ثبت دریافت وجه در محل</button></form>{% endif %}
+    </div>
+    {% if reservation.transitions.all %}
+      <h3>تاریخچهٔ رزرو</h3>
+      <ul class="record-list">{% for entry in reservation.transitions.all %}
+        <li>{{ entry.get_to_state_display }} · {{ entry.created_at|persian_date }}{% if entry.reason %} · {{ entry.reason }}{% endif %}</li>
+      {% endfor %}</ul>
+    {% endif %}
+    {% if reservation.review.published %}
+      <h3>نظر تأییدشده</h3>
+      <p>{{ reservation.review.rating }} از ۵ · {{ reservation.review.comment|linebreaksbr }}</p>
+      {% if reservation.review.reply %}<p>پاسخ مجموعه · {{ reservation.review.reply|linebreaksbr }}</p>{% endif %}
+      {% if manager_view %}
+        <a class="button button-outline" href="{% url 'manager-review-reply' reservation.pk %}">ثبت یا ویرایش پاسخ</a>
+      {% else %}
+        <div class="booking-actions">
+          <a class="button button-outline" href="{% url 'booking-review' reservation.pk %}">ویرایش نظر</a>
+          <form method="post" action="{% url 'booking-review-withdraw' reservation.pk %}">{% csrf_token %}<button class="button button-outline">حذف نظر از نمایش برای همیشه</button></form>
+        </div>
+      {% endif %}
+    {% elif not manager_view and can_review and not reservation.review %}
+      <a class="button button-outline" href="{% url 'booking-review' reservation.pk %}">ثبت نظر دربارهٔ این رزرو</a>
+    {% elif not manager_view and reservation.review %}
+      <p>نظر شما در فهرست عمومی نمایش داده نمی‌شود.{% if reservation.review.moderation_reason %} دلیل: {{ reservation.review.moderation_reason }}{% endif %}</p>
     {% endif %}
     {% if support_phone %}<p>پیگیری رزرو یا درخواست لغو از مجموعه: <a href="tel:{{ support_phone }}"><bdi>{{ support_phone }}</bdi></a></p>{% endif %}
     {% if manager_view %}

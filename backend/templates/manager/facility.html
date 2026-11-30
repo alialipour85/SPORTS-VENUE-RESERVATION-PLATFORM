@@ -4,6 +4,9 @@
 <section class="wrap page">
   <nav class="breadcrumb" aria-label="مسیر صفحه"><a href="{% url 'manager-dashboard' %}">مدیریت مجموعه‌ها</a> <span aria-hidden="true">/</span> <a href="{% url 'manager-complex' facility.complex_id %}">{{ facility.complex.name }}</a></nav>
   <h1>{{ facility.name }}</h1>
+  <div class="booking-actions"><a class="button" href="{% url 'facility-schedule' facility.complex_id facility.pk %}">زمان‌بندی، قیمت و تعطیلی</a>
+    <a class="button button-outline" href="{% url 'facility-edit' facility.complex_id facility.pk %}">ویرایش فضا، تصاویر و امکانات</a></div>
+  {% if facility.images.all %}<div class="gallery">{% for photo in facility.images.all %}<img src="{{ photo.image.url }}" alt="{{ photo.alt_text }}" loading="lazy">{% endfor %}</div>{% endif %}
   <dl class="facts panel">
     <div><dt>گنجایش</dt><dd>{{ facility.capacity }} نفر</dd></div>
     <div><dt>وضعیت</dt><dd>{% if facility.active %}فعال{% else %}غیرفعال{% endif %}</dd></div>

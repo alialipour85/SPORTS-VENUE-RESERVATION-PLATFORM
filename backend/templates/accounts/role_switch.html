@@ -1,0 +1,19 @@
+{% if account_navigation.choices %}
+<details class="role-switch">
+  <summary aria-label="تغییر نقش، نقش فعال {{ account_navigation.active_label }}">
+    {% include "nav_icon.html" with icon=account_navigation.active_icon %}
+    <span>{{ account_navigation.active_label }}</span>
+    <span class="role-switch-chevron" aria-hidden="true"></span>
+  </summary>
+  <form class="role-switch-menu" method="post" action="{% url 'switch-role' %}">
+    {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <p>تغییر نقش</p>
+    {% for value, label, active, icon in account_navigation.choices %}
+      <button type="submit" name="role" value="{{ value }}"{% if active %} aria-current="true"{% endif %}>
+        <span class="role-switch-choice">{% include "nav_icon.html" with icon=icon %}{{ label }}</span>
+        {% if active %}<span class="role-switch-current">فعال <span aria-hidden="true">✓</span></span>{% endif %}
+      </button>
+    {% endfor %}
+  </form>
+</details>
+{% endif %}

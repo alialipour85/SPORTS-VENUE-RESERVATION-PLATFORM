@@ -1,12 +1,12 @@
 from datetime import time, timedelta
 from math import ceil
 
-from django.conf import settings
 from django.core import signing
 from django.core.exceptions import ValidationError
 from django.db.models import Exists, OuterRef
 from django.utils import timezone
 
+from apps.bookings.cancellation import current_policy
 from apps.bookings.models import Reservation
 
 from .models import Closure
@@ -38,9 +38,10 @@ def slot_cards(facility, first, last, now):
 
 
 def quote_payload(user, slot):
+    policy = current_policy()
     return {"user": str(user.pk), "slot": slot.pk, "price": slot.price, "currency": "TOMAN",
             "starts_at": slot.starts_at.timestamp(), "ends_at": slot.ends_at.timestamp(),
-            "cancellation_minutes": getattr(settings, "BOOKING_CANCELLATION_MINUTES", 120)}
+            "cancellation_minutes": policy[-1]["hours"] * 60, "cancellation_policy": policy}
 
 
 def issue_quote(user, facility, slot_id):
@@ -53,8 +54,10 @@ def issue_quote(user, facility, slot_id):
     return {"quote": signing.dumps(payload, salt=QUOTE_SALT), "expires_at": expires,
             "starts_at": slot.starts_at.astimezone(TEHRAN), "ends_at": slot.ends_at.astimezone(TEHRAN),
             "cancellation_cutoff_at": slot.starts_at - timedelta(minutes=payload["cancellation_minutes"]),
+            "duration_minutes": ceil((slot.ends_at - slot.starts_at).total_seconds() / 60),
             "slot": slot.pk, "price": slot.price, "currency": "TOMAN",
-            "cancellation_minutes": payload["cancellation_minutes"]}
+            "cancellation_minutes": payload["cancellation_minutes"],
+            "cancellation_policy": payload["cancellation_policy"]}
 
 
 def validate_quote(token, user, slot, *, now=None):

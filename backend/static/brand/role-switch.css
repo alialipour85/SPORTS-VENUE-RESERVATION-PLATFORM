@@ -1,0 +1,75 @@
+.role-switch {
+  position: relative;
+  display: inline-block;
+  direction: rtl;
+  text-align: start;
+  font: 700 .88rem/1.5 Vazirmatn, Tahoma, sans-serif;
+}
+.role-switch summary {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 42px;
+  padding-inline: .85rem;
+  color: #163c31;
+  background: #e6f3df;
+  border: 1px solid #c7dfc7;
+  border-radius: 100px;
+  list-style: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.role-switch summary::-webkit-details-marker { display: none; }
+.role-switch-dot { width: .55rem; height: .55rem; border-radius: 50%; background: #227b53; }
+.role-switch-chevron {
+  width: .42rem;
+  height: .42rem;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-.1rem) rotate(45deg);
+}
+.role-switch[open] .role-switch-chevron { transform: translateY(.1rem) rotate(225deg); }
+.role-switch-menu {
+  position: absolute;
+  z-index: 20;
+  inset-inline-start: 0;
+  width: max(100%, 11rem);
+  margin-top: .45rem;
+  padding: .4rem;
+  background: #fff;
+  border: 1px solid #d5e1d9;
+  border-radius: 14px;
+  box-shadow: 0 12px 30px #15382929;
+}
+.role-switch-menu p {
+  margin: .25rem .5rem .45rem;
+  padding: 0;
+  color: #45645b;
+  font-size: .8rem;
+}
+.role-switch-menu button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .4rem;
+  width: 100%;
+  min-height: 36px;
+  padding: .35rem .5rem;
+  color: #112c28;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+}
+.role-switch-menu button:hover, .role-switch-menu button[aria-current] { background: #edf5eb; }
+.role-switch-current { color: #226446; font-size: .76rem; }
+#user-tools .role-switch { vertical-align: middle; margin-inline-end: .55rem; }
+@media (max-width: 620px) {
+  .account-nav .role-switch { position: static; }
+  .account-nav .role-switch-menu { inset-inline: 1rem; width: auto; }
+}
+
+.role-switch-choice { display: inline-flex; align-items: center; gap: .45rem; }
+.role-switch .nav-icon { flex: none; }

@@ -1,13 +1,37 @@
 {% extends "base.html" %}
-{% load persian_dates %}
+{% load persian_dates humanize %}
+{% block title %}بازبینی رزرو | ورزش‌یار{% endblock %}
 {% block content %}
-<section class="wrap page"><div class="panel auth">
-<h1>نوبت انتخاب‌شده</h1>
-{% if error %}<p>{{ error }}</p>{% else %}
-<p>{{ facility.name }} · {{ quote.starts_at|persian_date }} تا {{ quote.ends_at|date:"H:i" }} · {{ quote.price }} تومان</p>
-<p>مهلت این قیمت تا {{ quote.expires_at|date:"H:i:s" }} است. انتخاب نوبت آن را رزرو نمی‌کند.</p>
-<p>ثبت نهایی رزرو در حال حاضر فعال نیست.</p>
-{% endif %}
-<a class="text-link" href="{% url 'facility-detail' facility.pk %}">بازگشت به زمان‌بندی</a>
-</div></section>
+<section class="wrap page">
+  <nav class="breadcrumb"><a href="{% url 'directory' %}">مجموعه‌ها</a>
+    {% if facility %}<a href="{% url 'facility-detail' facility.pk %}{% if selected_day %}?date={{ selected_day|persian_date:'input'|urlencode }}{% endif %}">{{ facility.name }}</a>{% endif %}
+  </nav>
+  <div class="panel auth checkout-panel">
+    {% if quote %}<p class="status-badge status-selected">نوبت انتخاب‌شده · در انتظار تأیید</p>{% endif %}
+    <h1>بازبینی و تأیید رزرو</h1>
+    {% if error or errors %}<div class="notice notice-warning" role="alert">
+      {% if error %}<p>{{ error }}</p>{% endif %}
+      {% for field,messages in errors.items %}<ul>{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endfor %}
+    </div>{% endif %}
+    {% if quote %}
+      <dl class="checkout-facts">
+        <div><dt>فضای ورزشی</dt><dd>{{ facility.name }}</dd></div>
+        <div><dt>روز نوبت</dt><dd>{{ quote.starts_at|persian_date:"full" }}</dd></div>
+        <div><dt>ساعت و مدت</dt><dd><bdi>{{ quote.starts_at|date:"H:i" }}</bdi> تا <bdi>{{ quote.ends_at|date:"H:i" }}</bdi> · {{ quote.duration_minutes }} دقیقه</dd></div>
+        <div><dt>مهلت لغو پس از تأیید</dt><dd>{{ quote.cancellation_cutoff_at|persian_date }}</dd></div>
+        <div class="checkout-total"><dt>مبلغ قابل پرداخت</dt><dd><bdi>{{ quote.price|intcomma:False }}</bdi> تومان</dd></div>
+      </dl>
+      <details class="notice"><summary>درصدهای بازپرداخت در صورت لغو</summary>
+        {% include "accounts/cancellation_terms.html" with tiers=quote.cancellation_policy %}
+      </details>
+      <p class="notice">مهلت این قیمت تا <bdi>{{ quote.expires_at|date:"H:i:s" }}</bdi> است. نوبت پس از ثبت موفق رزرو نگه داشته می‌شود.</p>
+    {% endif %}
+    {% if form %}<p class="wallet-inline">موجودی کیف پول: <strong><bdi>{{ wallet_amount|intcomma:False }}</bdi> تومان</strong> · <a href="{% url 'wallet' %}" class="text-link">مدیریت کیف پول</a></p>
+    <form method="post" action="{% url 'booking-confirm' %}">{% csrf_token %}{{ form.as_p }}
+      <button class="button" type="submit">تأیید رزرو</button>
+    </form>{% endif %}
+    {% if facility %}<a class="text-link" href="{% url 'facility-detail' facility.pk %}{% if selected_day %}?date={{ selected_day|persian_date:'input'|urlencode }}{% endif %}">بازگشت به نوبت‌های این روز</a>
+    {% else %}<a class="text-link" href="{% url 'directory' %}">بازگشت به مجموعه‌ها</a>{% endif %}
+  </div>
+</section>
 {% endblock %}

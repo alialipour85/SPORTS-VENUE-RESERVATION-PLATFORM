@@ -1,0 +1,20 @@
+{% load static %}
+  {% if payment_feedback %}
+    <section class="payment-celebration panel{% if payment_feedback == 'failed' %} payment-failure{% endif %}" aria-labelledby="payment-result">
+      {% if payment_feedback == "failed" %}
+        <div><h2 id="payment-result">پرداخت ناموفق بود</h2><p>اگر مهلت پرداخت باقی مانده باشد، می‌توانی دوباره تلاش کنی.</p></div>
+        <img src="{% static 'brand/payment-failure.gif' %}" alt="" width="220" height="120">
+      {% else %}
+        {% if payment_feedback == "collected" %}
+          <div><h2 id="payment-result">دریافت وجه ثبت شد</h2><p>پرداخت در محل برای این رزرو ثبت شد.</p></div>
+        {% elif payment_feedback == "wallet_success" %}
+          <div><h2 id="payment-result">پرداخت از کیف پول موفق بود</h2><p>رزرو شما تأیید شد.</p></div>
+        {% elif payment_feedback == "demo_success" %}
+          <div><h2 id="payment-result">پرداخت آزمایشی موفق بود</h2><p>رزرو شما تأیید شد.</p></div>
+        {% else %}
+          <div><h2 id="payment-result">پرداخت موفق بود</h2><p>نتیجهٔ پرداخت برای رزرو شما ثبت شد.</p></div>
+        {% endif %}
+        <img src="{% static 'brand/payment-celebration.gif' %}" alt="" width="224" height="224">
+      {% endif %}
+    </section>
+  {% endif %}

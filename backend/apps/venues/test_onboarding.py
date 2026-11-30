@@ -3,6 +3,7 @@ from io import BytesIO
 from tempfile import TemporaryDirectory
 
 from django.contrib.admin.models import LogEntry
+from django.contrib.auth.models import Permission
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -70,6 +71,32 @@ class OnboardingTests(TestCase):
         self.client.post(moderation, {"status": "approved"})
         self.assertContains(self.client.get(public), venue.name)
         self.assertEqual(LogEntry.objects.filter(object_id=str(venue.pk), user=self.admin).count(), 4)
+
+    def test_application_labels_and_self_approval_is_limited_to_platform_superusers(self):
+        response = self.client.get(reverse("complex-apply"))
+        self.assertContains(response, 'class="venue-required"', count=6)
+        self.assertContains(response, "اختیاری", count=2)
+        venue = Complex.objects.create(owner=self.admin, name="درخواست مدیر")
+        self.client.force_login(self.admin)
+        endpoint = reverse("admin:venue-moderate", args=[venue.pk])
+        self.client.post(reverse("switch-role"), {"role": "manager"})
+        self.assertEqual(self.client.post(endpoint, {"status": "approved"}).status_code, 403)
+        venue.refresh_from_db()
+        self.assertEqual(venue.status, Complex.Status.PENDING)
+        self.client.post(reverse("switch-role"), {"role": "administrator"})
+        self.assertRedirects(self.client.post(endpoint, {"status": "approved"}),
+                             reverse("admin:venues_complex_change", args=[venue.pk]))
+        venue.refresh_from_db()
+        self.assertEqual(venue.status, Complex.Status.APPROVED)
+        self.assertTrue(LogEntry.objects.filter(user=self.admin, object_id=str(venue.pk),
+                                               change_message__contains="approved").exists())
+
+        staff = User.objects.create_user("review-staff", role=User.Role.ADMINISTRATOR, is_staff=True)
+        staff.user_permissions.add(Permission.objects.get(content_type__app_label="venues", codename="change_complex"))
+        owned = Complex.objects.create(owner=staff, name="درخواست مدیر عادی")
+        self.client.force_login(staff)
+        response = self.client.post(reverse("admin:venue-moderate", args=[owned.pk]), {"status": "approved"})
+        self.assertContains(response, "این درخواست متعلق به حساب خودت است", status_code=403)
 
     def test_upload_content_format_size_and_storage_name(self):
         photo = BytesIO()

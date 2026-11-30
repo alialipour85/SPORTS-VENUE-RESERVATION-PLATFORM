@@ -1,0 +1,1 @@
+{% if use_tag %}<{{ tag }}{% include "forms/label_attrs.html" %}>{% endif %}{{ label }}{% if field.field.required and not field.is_hidden %} <span class="venue-required">اجباری</span>{% endif %}{% if use_tag %}</{{ tag }}>{% endif %}

@@ -55,3 +55,5 @@ html[data-theme="light"] {
 @media (max-width: 780px) { .admin-workspace { grid-template-columns: 1fr; } }
 
 .admin-activity-panel summary { cursor: pointer; font-weight: 750; padding-block: 9px; }
+
+.venue-required { display: inline-block; color: #a3223b; background: #fce9ed; border-radius: 99px; padding: .08rem .5rem; font-size: .78rem; font-weight: 750; }

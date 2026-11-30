@@ -1,0 +1,7 @@
+{% if page_object.has_other_pages %}
+<nav class="pager" aria-label="صفحه‌بندی">
+  {% if page_object.has_previous %}<a href="{% if schedule_mode %}{% querystring schedule_page=page_object.previous_page_number %}{% else %}{% querystring page=page_object.previous_page_number %}{% endif %}">قبلی</a>{% endif %}
+  <span>صفحهٔ {{ page_object.number }} از {{ page_object.paginator.num_pages }}</span>
+  {% if page_object.has_next %}<a href="{% if schedule_mode %}{% querystring schedule_page=page_object.next_page_number %}{% else %}{% querystring page=page_object.next_page_number %}{% endif %}">بعدی</a>{% endif %}
+</nav>
+{% endif %}

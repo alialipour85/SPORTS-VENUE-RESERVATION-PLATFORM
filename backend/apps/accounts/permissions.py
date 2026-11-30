@@ -5,19 +5,30 @@ from apps.payments.models import PaymentAttempt, Refund, VenueCollection
 from apps.venues.models import Complex, Facility
 
 from .models import User
+from .roles import owns_complex
 
 
 def is_customer(user):
-    return user.is_authenticated and user.role == User.Role.CUSTOMER and user.has_perm(
-        "accounts.access_customer_area"
-    )
+    if not user.is_authenticated or not user.is_active:
+        return False
+    selected = getattr(user, "website_role", None)
+    if selected is not None:
+        return selected == User.Role.CUSTOMER
+    return user.role == User.Role.CUSTOMER and user.has_perm("accounts.access_customer_area")
 
 
 def is_complex_manager(user):
-    return user.is_authenticated and (
-        (user.role == User.Role.MANAGER and user.has_perm("accounts.access_manager_dashboard"))
-        or user.complexes.exists()
-    )
+    if not user.is_authenticated or not user.is_active:
+        return False
+    selected = getattr(user, "website_role", None)
+    if selected is not None:
+        return selected == User.Role.MANAGER
+    return (user.role == User.Role.MANAGER and user.has_perm("accounts.access_manager_dashboard")) or owns_complex(user)
+
+
+def is_platform_administrator(user):
+    return (user.is_authenticated and user.is_active and user.is_staff and user.role == User.Role.ADMINISTRATOR
+            and getattr(user, "website_role", User.Role.ADMINISTRATOR) == User.Role.ADMINISTRATOR)
 
 
 def managed_complexes(user):
@@ -31,7 +42,7 @@ def managed_facilities(user):
 
 
 def can_oversee(user, model):
-    if not user.is_authenticated or user.role != User.Role.ADMINISTRATOR or not user.is_staff:
+    if not is_platform_administrator(user):
         return False
     meta = model._meta
     return user.has_perm(f"{meta.app_label}.view_{meta.model_name}")
@@ -81,7 +92,8 @@ def customer_reservation_details(user):
     payments = visible_payments(user).order_by("created_at", "pk").prefetch_related(
         Prefetch("refund", queryset=visible_refunds(user), to_attr="visible_refund")
     )
-    return visible_reservations(user).prefetch_related(
+    return visible_reservations(user).select_related("collection").prefetch_related(
+        "transitions",
         Prefetch("payment_attempts", queryset=payments, to_attr="visible_payments"),
         Prefetch("collection", queryset=visible_collections(user), to_attr="visible_collection"),
     )

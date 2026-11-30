@@ -1,0 +1,103 @@
+/* Theme control and the dark surface palette. */
+.theme-switch {
+  position: relative;
+  width: 64px;
+  height: 44px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 40px;
+  background: transparent;
+  cursor: pointer;
+  direction: ltr;
+}
+.theme-track {
+  position: absolute;
+  inset: 6px 0;
+  border-radius: 32px;
+  background: linear-gradient(115deg, #a8dcd2 8%, #e5edc9 64%, #ffe099);
+  box-shadow: inset 0 1px 4px #124a5e38, 0 2px 6px #193a481d;
+  overflow: hidden;
+}
+.theme-thumb {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: #8b4b0e;
+  background: #ffe294;
+  box-shadow: 0 0 9px #f0a73475;
+  transform: translateX(32px) rotate(0);
+  transition: transform .42s cubic-bezier(.2,.8,.28,1), background .35s, color .35s;
+}
+.theme-thumb svg { grid-area: 1 / 1; width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.theme-moon, .theme-stars { opacity: 0; }
+.theme-stars {
+  position: absolute;
+  top: 7px;
+  right: 10px;
+  width: 3px;
+  height: 3px;
+  background: white;
+  border-radius: 50%;
+  box-shadow: -9px 10px 0 -1px #d4ddff, 4px 14px 0 -1px #d4ddff, -13px 3px 0 -1px #d4ddff;
+  transition: opacity .25s;
+}
+[data-theme="dark"] .theme-track { background: linear-gradient(115deg, #232249, #343098 88%); }
+[data-theme="dark"] .theme-thumb { transform: translateX(0) rotate(-25deg); color: #363182; background: #e8e8ff; box-shadow: 0 0 10px #b9bdff8c; }
+[data-theme="dark"] .theme-sun { opacity: 0; }
+[data-theme="dark"] :is(.theme-moon, .theme-stars) { opacity: 1; }
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --navy: #e5f0fc;
+  --teal: #288981;
+  --teal-dark: #7ee6d4;
+  --blue: #9bcaff;
+  --muted: #adc2d7;
+  --surface: #101a29;
+  --line: #34475d;
+  --white: #182638;
+  --accent: #a9ead9;
+}
+[data-theme="dark"] body {
+  background: radial-gradient(ellipse at 65% 0%, #223248 0, transparent 55rem), var(--surface);
+}
+[data-theme="dark"] .site-header { background: #152235; }
+[data-theme="dark"] .brand-mark { background: #e8f5ee; border-radius: 50%; }
+[data-theme="dark"] .hero { background: #163654; }
+[data-theme="dark"] .button:not(.button-outline), [data-theme="dark"] .admin-entry { background: #12675e; color: #f4fffc; }
+[data-theme="dark"] .button:not(.button-outline):hover { background: #195e7d; }
+[data-theme="dark"] .button-outline:hover { background: #263b52; }
+[data-theme="dark"] :is(.sport-links a, .sport-tags a, .card-link span) { background: #233e50; color: #c7f5e7; }
+[data-theme="dark"] :is(.sport-links a, .sport-tags a):hover { background: #30656b; }
+[data-theme="dark"] .hero-search { background: #eaf3ff; }
+[data-theme="dark"] .hero-search input:not([type=hidden]) { background: transparent; color: #152e47; }
+[data-theme="dark"] .hero-search .button:not(.button-outline) { background: #12675e; }
+[data-theme="dark"] .hero-search input::placeholder { color: #435b72; }
+[data-theme="dark"] :is(input:not([type=hidden]), select, textarea, .action-dialog) { background-color: #142235; color: var(--navy); border-color: #4b6079; }
+[data-theme="dark"] :is(.notice, .mobile-nav a[aria-current]) { background: #213950; color: #d1e7ff; }
+[data-theme="dark"] .notice-warning { background: #412c2c; color: #ffdbce; border-color: #80504c; }
+[data-theme="dark"] :is(.slot-disabled, .slot-past) { background: #1d2939; }
+[data-theme="dark"] .slot-available { border-color: #427972; }
+[data-theme="dark"] :is(.errorlist, .auth .errorlist) { color: #ffb9c3; }
+[data-theme="dark"] .payment-celebration { background: #183c38; }
+[data-theme="dark"] .payment-celebration h2 { color: #b7f3db; }
+[data-theme="dark"] .payment-failure { background: #3b2734; }
+[data-theme="dark"] .payment-failure h2 { color: #ffb6c7; }
+[data-theme="dark"] .role-switch summary { background: #223c49; color: #d8f8eb; border-color: #497061; }
+[data-theme="dark"] .role-switch-menu { background: #213447; border-color: var(--line); }
+[data-theme="dark"] .role-switch-menu :is(p, button, .role-switch-current) { color: #d8f4ee; }
+[data-theme="dark"] .role-switch-menu button:is(:hover, [aria-current]) { background: #304b57; }
+
+::view-transition-old(root) { animation: .35s ease both theme-fade-out; }
+::view-transition-new(root) { animation: .38s ease both theme-fade-in; }
+@keyframes theme-fade-out { to { opacity: 0; } }
+@keyframes theme-fade-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .theme-thumb, .theme-stars { transition: none; }
+}

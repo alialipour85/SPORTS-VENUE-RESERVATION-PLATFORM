@@ -5,7 +5,9 @@ from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 
-from apps.accounts.permissions import managed_complexes
+from apps.accounts.permissions import is_platform_administrator, managed_complexes
+from apps.accounts.roles import ROLE_SESSION_KEY, switchable_roles
+from apps.accounts.models import User
 
 from .forms import ApplicationForm, FacilityForm
 from .models import Complex, Facility
@@ -22,8 +24,28 @@ def apply(request):
         venue.save()
         for photo in form.cleaned_data["photos"]:
             venue.images.create(image=photo)
+        request.user._owns_complex = True
+        if User.Role.MANAGER in switchable_roles(request.user):
+            request.session[ROLE_SESSION_KEY] = User.Role.MANAGER
         return redirect("manager-complex", pk=venue.pk)
-    return render(request, "venues/form.html", {"form": form, "title": "درخواست ثبت مجموعه"})
+    return render(request, "venues/form.html", {"form": form, "title": "درخواست ثبت مجموعه", "show_field_requirements": True})
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+@transaction.atomic
+def edit_complex(request, pk):
+    complexes = managed_complexes(request.user)
+    if request.method == "POST":
+        complexes = complexes.select_for_update()
+    venue = get_object_or_404(complexes, pk=pk)
+    form = ApplicationForm(request.POST if request.method == "POST" else None, request.FILES or None, instance=venue)
+    if form.is_valid():
+        form.save()
+        for photo in form.cleaned_data["photos"]:
+            venue.images.create(image=photo)
+        return redirect("manager-complex", pk=venue.pk)
+    return render(request, "venues/form.html", {"form": form, "title": "ویرایش مجموعهٔ ورزشی"})
 
 
 @login_required
@@ -46,10 +68,10 @@ def facility_form(request, complex_pk, pk=None):
 
 @transaction.atomic
 def moderate(actor, venue_id, status, reason):
-    if not (actor.is_staff and actor.role == "administrator" and actor.has_perm("venues.change_complex")):
+    if not (is_platform_administrator(actor) and actor.has_perm("venues.change_complex")):
         raise PermissionDenied
     venue = Complex.objects.select_for_update().get(pk=venue_id)
-    if actor.pk == venue.owner_id:
+    if actor.pk == venue.owner_id and not actor.is_superuser:
         raise PermissionDenied
     transitions = {"pending": {"approved", "rejected"}, "rejected": {"approved"},
                    "approved": {"suspended"}, "suspended": {"approved"}}

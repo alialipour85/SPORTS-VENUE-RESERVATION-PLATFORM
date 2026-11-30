@@ -49,3 +49,41 @@ class VenueCollection(models.Model):
     class Meta:
         verbose_name = "دریافت وجه در محل"
         verbose_name_plural = "دریافت‌های وجه در محل"
+
+
+class Wallet(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="wallet")
+    balance = models.PositiveBigIntegerField("موجودی (تومان)", default=0)
+
+    class Meta:
+        verbose_name = "کیف پول"
+        verbose_name_plural = "کیف پول‌ها"
+        permissions = [("adjust_wallet", "Can adjust user wallet balances")]
+
+
+class WalletEntry(models.Model):
+    class Kind(models.TextChoices):
+        DEMO_TOPUP = "demo_topup", "شارژ آزمایشی"
+        ADJUSTMENT = "adjustment", "اصلاح ادمین"
+        CHARGE = "charge", "پرداخت رزرو"
+        REFUND = "refund", "بازپرداخت رزرو"
+
+    wallet = models.ForeignKey(Wallet, on_delete=models.PROTECT, related_name="entries")
+    kind = models.CharField("نوع", max_length=16, choices=Kind.choices)
+    delta = models.BigIntegerField("تغییر موجودی (تومان)")
+    balance_after = models.PositiveBigIntegerField("موجودی پس از تراکنش")
+    reference = models.CharField(max_length=90)
+    reservation = models.ForeignKey("bookings.Reservation", on_delete=models.PROTECT, null=True, blank=True,
+                                    related_name="wallet_entries")
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True)
+    reason = models.CharField("دلیل", max_length=250, blank=True)
+    created_at = models.DateTimeField("زمان ثبت", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "تراکنش کیف پول"
+        verbose_name_plural = "تراکنش‌های کیف پول"
+        ordering = ("-created_at", "-pk")
+        constraints = [
+            models.UniqueConstraint(fields=("wallet", "reference"), name="wallet_entry_unique_reference"),
+            models.CheckConstraint(condition=~models.Q(delta=0), name="wallet_entry_nonzero"),
+        ]

@@ -41,6 +41,24 @@ class BrowserAccountTests(TestCase):
         csrf = self.browser.cookies["csrftoken"].value
         return self.browser.post(url, data, headers={"X-CSRFToken": csrf})
 
+    def test_registration_live_password_checks_match_the_password_policy(self):
+        page = self.browser.get(reverse("register"))
+        self.assertContains(page, "data-rule-icon", count=3)
+        self.assertContains(page, "password-checks.js")
+        self.assertContains(page, 'class="venue-required"', count=3)
+        self.assertContains(self.browser.get(reverse("login")), 'class="venue-required"', count=2)
+        url = reverse("registration-password-checks")
+        weak = {"username": "12345678", "password1": "12345678"}
+        self.assertEqual(self.browser.post(url, weak).status_code, 403)
+        csrf = self.browser.cookies["csrftoken"].value
+        headers = {"X-CSRFToken": csrf}
+        response = self.browser.post(url, weak, headers=headers)
+        self.assertEqual(response.json()["checks"], [True, False, False])
+        self.assertIn("no-store", response.headers["Cache-Control"])
+        self.assertNotContains(response, weak["password1"])
+        strong = self.browser.post(url, {"username": PASSWORD, "password1": PASSWORD}, headers=headers)
+        self.assertEqual(strong.json()["checks"], [True, True, True])
+
     def test_csrf_protects_all_account_forms_with_valid_requests_also_working(self):
         web_registration = {
             "username": "browser-customer", "password1": PASSWORD, "password2": PASSWORD,

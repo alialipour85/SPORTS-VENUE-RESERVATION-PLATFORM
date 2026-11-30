@@ -3,7 +3,8 @@
 {% block title %}{{ title }} | ورزش‌یار{% endblock %}
 {% block extrastyle %}
 {{ block.super }}
-<link rel="stylesheet" href="{% static 'brand/admin.css' %}?v=3">
+{% if account_navigation.choices %}<link rel="stylesheet" href="{% static 'brand/role-switch.css' %}?v=2">{% endif %}
+<link rel="stylesheet" href="{% static 'brand/admin.css' %}?v=4">
 <link rel="icon" type="image/png" href="{% static 'brand/football.png' %}">
 {% endblock %}
 {% block branding %}
@@ -12,3 +13,5 @@
   مدیریت ورزش‌یار
 </a></div>
 {% endblock %}
+
+{% block userlinks %}{% include "accounts/role_switch.html" %}{{ block.super }}{% endblock %}

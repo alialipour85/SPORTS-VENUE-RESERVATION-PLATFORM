@@ -1,4 +1,4 @@
-<article class="card">
+<article class="card venue-card">
   {% with image=complex.images.all.0 %}
     <a class="card-cover" href="{% url 'complex-detail' complex.pk %}" aria-label="{{ complex.name }}">
     {% if image %}
@@ -6,18 +6,19 @@
     {% else %}
       <div class="court-art court-art-{{ forloop.counter0|divisibleby:2|yesno:'teal,blue' }}" aria-hidden="true"><span></span></div>
     {% endif %}
+      {% if complex.city %}<span class="venue-location">{{ complex.city }}{% if complex.area %} · {{ complex.area }}{% endif %}</span>{% endif %}
     </a>
   {% endwith %}
   <div class="card-body">
-    <p class="eyebrow">{{ complex.city }}{% if complex.area %} · {{ complex.area }}{% endif %}</p>
     <h3><a href="{% url 'complex-detail' complex.pk %}">{{ complex.name }}</a></h3>
+    {% if complex.review_count %}<p>{{ complex.rating_average|floatformat:1 }} از ۵ · {{ complex.review_count }} نظر</p>{% endif %}
     <ul class="sport-tags" aria-label="ورزش‌های مجموعه">
       {% for facility in complex.facilities.all %}{% for sport in facility.sports.all %}
       <li><a href="{% url 'directory' %}?sport={{ sport.name|urlencode }}">{{ sport.name }}</a></li>
       {% endfor %}{% endfor %}
     </ul>
     {% load humanize %}
-    <p class="card-price">{% if complex.starting_price != None %}از <bdi>{{ complex.starting_price|intcomma:False }}</bdi> تومان{% else %}ساعت آزادی موجود نیست{% endif %}</p>
-    <a class="text-link card-link" href="{% url 'complex-detail' complex.pk %}" aria-label="مشاهدهٔ فضاهای {{ complex.name }}">مشاهدهٔ فضاها <span aria-hidden="true">←</span></a>
+    <div class="venue-card-foot"><p class="card-price">{% if complex.starting_price != None %}از <bdi>{{ complex.starting_price|intcomma:False }}</bdi> تومان{% else %}ساعت آزادی موجود نیست{% endif %}</p>
+    <a class="text-link card-link" href="{% url 'complex-detail' complex.pk %}" aria-label="مشاهدهٔ فضاهای {{ complex.name }}">مشاهدهٔ فضاها <span aria-hidden="true">←</span></a></div>
   </div>
 </article>

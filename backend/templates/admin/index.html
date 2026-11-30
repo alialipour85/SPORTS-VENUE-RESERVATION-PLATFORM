@@ -7,7 +7,9 @@
 {% block content_title %}{% endblock %}
 {% block content %}
 <section class="admin-hero">
-  <div><h1>پنل مدیریت ورزش‌یار</h1><a href="{% url 'home' %}">مشاهدهٔ سایت ←</a></div>
+  <div><h1>پنل مدیریت ورزش‌یار</h1><a href="{% url 'home' %}">مشاهدهٔ سایت ←</a>
+  {% if perms.bookings.view_cancellationpolicy or perms.bookings.change_cancellationpolicy %} · <a href="{% url 'admin:bookings_cancellationpolicy_change' 1 %}">سیاست لغو رزرو</a>{% endif %}
+  {% if perms.bookings.view_platform_report %} · <a href="{% url 'admin:platform-report' %}">گزارش سامانه</a>{% endif %}</div>
   {% if pending_complexes != None %}
     <a class="admin-queue" href="{% url 'admin:venues_complex_changelist' %}?status__exact=pending">
       <strong>{{ pending_complexes }}</strong><span>مجموعه در انتظار بررسی ←</span>

@@ -62,6 +62,10 @@ class FacilityForm(forms.ModelForm):
     class Meta:
         model = Facility
         fields = ("name", "sports", "description", "capacity", "amenities", "active")
+        widgets = {
+            "sports": forms.CheckboxSelectMultiple(attrs={"class": "choice-tiles"}),
+            "amenities": forms.CheckboxSelectMultiple(attrs={"class": "choice-tiles"}),
+        }
         help_texts = {
             "capacity": "گنجایش فقط برای اطلاع است. هر رزرو کل فضای ورزشی را در اختیار گروه قرار می‌دهد.",
             "active": "غیرفعال‌سازی رزرو جدید را متوقف می‌کند. رزروهای تأییدشدهٔ آینده همچنان معتبرند.",

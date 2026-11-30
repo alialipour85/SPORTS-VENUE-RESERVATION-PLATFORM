@@ -1,0 +1,7 @@
+{% if tiers %}
+<ul class="policy-tiers">
+  {% for tier in tiers %}<li>حداقل {{ tier.hours }} ساعت قبل <strong>{{ tier.percent }}٪ بازپرداخت</strong></li>{% endfor %}
+</ul>
+{% with cutoff=tiers|last %}<p>کمتر از {{ cutoff.hours }} ساعت مانده، لغو رزرو تأییدشده توسط مشتری امکان‌پذیر نیست.</p>{% endwith %}
+<p class="muted">بازپرداخت روی مبلغی اعمال می‌شود که قبلاً پرداخت شده است.</p>
+{% endif %}

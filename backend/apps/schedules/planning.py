@@ -80,16 +80,21 @@ def apply_plan(facility, intervals, price, preview):
         raise ValidationError("بازه‌ها تداخل دارند. پیش‌نمایش را دوباره بررسی کنید.") from error
 
 
+class ClosureConflict(ValidationError):
+    def __init__(self, reservation_ids):
+        self.reservation_ids = reservation_ids
+        super().__init__("تعطیلی ثبت نشد. ابتدا وضعیت رزروهای درگیر را جداگانه تعیین کنید.")
+
+
 @transaction.atomic
 def close(facility, start, end, reason):
     Facility.objects.select_for_update().get(pk=facility.pk)
     slots = list(facility.slots.select_for_update().filter(
         starts_at__lt=end, ends_at__gt=start,
     ).order_by("pk").values_list("pk", flat=True))
-    conflicts = list(active_claims().filter(slot_id__in=slots).values_list("slot_id", flat=True))
+    conflicts = list(active_claims().filter(slot_id__in=slots).order_by("slot_id").values_list("reservation_id", flat=True))
     if conflicts:
-        raise ValidationError("ابتدا رزرو بازه‌های زیر را از مسیر مجاز تعیین تکلیف کنید: %(slots)s",
-                              params={"slots": ", ".join(map(str, conflicts))})
+        raise ClosureConflict(conflicts)
     closure = Closure.objects.create(facility=facility, starts_at=start, ends_at=end, reason=reason)
     facility.slots.filter(pk__in=slots).update(enabled=False)
     return closure
