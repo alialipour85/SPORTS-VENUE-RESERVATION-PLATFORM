@@ -4,6 +4,7 @@ from django.contrib.auth.models import Group, Permission
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
+from rest_framework.authtoken.models import Token
 
 from apps.bookings.models import Reservation
 from apps.payments.models import PaymentAttempt, Refund
@@ -170,6 +171,18 @@ class MobileAccountTests(TestCase):
             reverse(name), data=data, content_type="application/json",
             headers=headers, secure=secure, **extra,
         )
+
+    @override_settings(DEBUG=False)
+    def test_production_blocks_public_demo_registration_and_existing_demo_credentials(self):
+        name = "_varzeshyar_demo_customer"
+        values = credentials(name)
+        registration = self.api("post", "api-register", {**values, "password_confirm": PASSWORD})
+        self.assertEqual(registration.status_code, 400)
+        self.assertIn("username", registration.json()["fields"])
+        user = User.objects.create_user(name, password=PASSWORD)
+        self.assertEqual(self.api("post", "api-login", values).status_code, 401)
+        token = Token.objects.create(user=user)
+        self.assertEqual(self.api("get", "api-me", token=token.key).status_code, 401)
 
     def test_create_invalid_and_privileged_registration(self):
         registration = {**credentials(), "password_confirm": PASSWORD, "first_name": "سارا", "email": "sara@example.test"}

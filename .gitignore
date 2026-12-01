@@ -14,3 +14,9 @@ mobile/build/
 *.jks
 *.keystore
 key.properties
+
+mobile/.flutter-plugins-dependencies
+mobile/**/*.iml
+mobile/android/build/
+mobile/android/app/build/
+/release/*.apk

@@ -9,6 +9,8 @@ from rest_framework.views import APIView
 
 from apps.accounts.api import TokenAccountMixin
 from apps.accounts.permissions import is_customer
+from apps.bookings.services import demo_enabled
+from apps.payments.wallets import wallet_balance
 from apps.venues.models import Facility
 
 from .availability import issue_quote, slot_cards
@@ -43,6 +45,11 @@ class QuoteView(TokenAccountMixin, APIView):
             raise PermissionDenied
         facility = get_object_or_404(Facility.objects.public(), pk=pk)
         try:
-            return Response(issue_quote(request.user, facility, slot_pk))
+            quote = issue_quote(request.user, facility, slot_pk)
+            quote["payment_methods"] = ["at_venue", "wallet"]
+            quote["wallet_balance"] = wallet_balance(request.user)
+            if demo_enabled():
+                quote["payment_methods"].append("demo")
+            return Response(quote, headers={"Cache-Control": "no-store"})
         except DjangoValidationError as error:
             raise ValidationError({"slot": error.messages}) from error

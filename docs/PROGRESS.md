@@ -65,3 +65,15 @@ Added owned-complex dashboard metrics, schedule grouping, booking filters, minim
 ## Stage 7
 
 Polished the responsive website and reservation journey, including local navigation icons, a mobile bottom bar, slot status labels, quote review, stale-price recovery with a preserved draft, booking filters, accessible action dialogs, and error pages. Browser acceptance used Chrome and a dedicated PostgreSQL test database. Checked home, directory, complex, and facility layouts at 360, 768, and 1440 pixels, then completed booking, price-change re-confirmation, cancellation and the manager closure-conflict flow. Representative screenshots are in `docs/screenshots/`.
+
+## Stage 8
+
+Implemented the standalone RTL Flutter customer app, secure token storage, server-verified checkout and payment outcomes, and reservation reconciliation by idempotency key. The live Flutter client test ran on the Windows Flutter test runner against an isolated Django/PostgreSQL live server. It registered and signed in, browsed facility availability, created pay-at-venue and demo reservations, retried a failed demo attempt on the original hold, and verified that both reservations appeared in the website manager panel. No physical Android device or configured emulator was available.
+
+`flutter analyze` passed, all 7 Flutter unit tests passed, and all 58 Django tests passed on PostgreSQL. The debug-signed `mobile/build/app-demo.apk` (version `1.0.0+1`) targets Android API 36 and requires API 24 or later. Android build tools verified its signature and `armeabi-v7a`/`x86_64` ABIs. The ARM64 debug-engine download timed out, so ARM64-only devices require a fresh build with that dependency available. The demo artifact uses `http://127.0.0.1:8000` over `adb reverse`.
+
+The ARM64 engine download subsequently completed. Android build tools verified the debug signature and `arm64-v8a` ABI of `mobile/build/app-demo-arm64.apk`, version `1.0.0+1`. The phone was disconnected during verification, so installation has not yet been tested.
+
+## Stage 9
+
+Reserved sample usernames against public registration and blocked production login and token access for those names. Expanded PostgreSQL coverage for database claim uniqueness, repeated expiry, historical snapshots, and the complete pay-at-venue and verified review journey. The final audit passed the combined 62-case run plus the targeted customer-to-review scenario, seven Flutter unit tests, the isolated Stage 4 schema upgrade, and repeat demo seeding. The rebuilt ARM64 APK and handover documents are in `release/`. The same APK checksum was previously installed and launched on the physical phone. Final full device journeys and host deployment were not exercised. See [final verification](../release/TEST-REPORT.md).

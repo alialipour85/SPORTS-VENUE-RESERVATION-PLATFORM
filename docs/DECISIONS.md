@@ -4,7 +4,7 @@
 
 Django 5.2 LTS runs the server-rendered website and the DRF catalog API on PostgreSQL. Python 3.14 is the suggested interpreter and PostgreSQL 17.12 is the Compose target. The exact Python packages, including transitive requirements, are pinned in `backend/requirements.txt`. The PostgreSQL driver uses its corresponding binary wheel. These choices follow the official compatibility and release information for [Django 5.2](https://docs.djangoproject.com/en/5.2/releases/5.2/), [Django LTS releases](https://www.djangoproject.com/download/), [DRF 3.18.3](https://pypi.org/project/djangorestframework/3.18.3/), [Python 3.14.10](https://www.python.org/downloads/release/python-31410/), and [PostgreSQL](https://www.postgresql.org/support/versioning/).
 
-`backend/config` holds deployment configuration. The Django apps own accounts, venues, schedules, bookings, payments and reviews. The public catalog module is shared by the HTML and API. The schedule service is the shared read-side entry point for availability. `mobile/` is reserved for Flutter in stage 8.
+`backend/config` holds deployment configuration. The Django apps own accounts, venues, schedules, bookings, payments and reviews. The public catalog module is shared by the HTML and API. The schedule service is the shared read-side entry point for availability. `mobile/` contains the native Flutter customer application.
 
 ## Schedule integrity
 

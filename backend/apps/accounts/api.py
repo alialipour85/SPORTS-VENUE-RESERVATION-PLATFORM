@@ -9,6 +9,8 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.payments.wallets import wallet_balance
+
 from .authentication import MobileTokenAuthentication, require_secure_mobile_request
 from .forms import (
     INVALID_LOGIN, PROFILE_FIELDS, AccountPasswordChangeForm, LoginForm, ProfileForm,
@@ -25,9 +27,14 @@ CHANGE_PASSWORD_ALIASES = {
 
 
 class AccountSerializer(serializers.ModelSerializer):
+    wallet_balance = serializers.SerializerMethodField()
+
+    def get_wallet_balance(self, user):
+        return wallet_balance(user)
+
     class Meta:
         model = User
-        fields = ("id", "username", "role", *PROFILE_FIELDS)
+        fields = ("id", "username", "role", *PROFILE_FIELDS, "wallet_balance")
         read_only_fields = fields
 
 
