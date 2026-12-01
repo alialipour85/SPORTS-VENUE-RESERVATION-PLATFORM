@@ -1,12 +1,14 @@
 {% extends "base.html" %}
+{% load persian_dates %}
 {% block title %}{{ complex.name }} | ورزش‌یار{% endblock %}
 {% block content %}
 <div class="wrap page">
   <nav class="breadcrumb" aria-label="مسیر صفحه"><a href="{% url 'directory' %}">مجموعه‌ها</a> <span aria-hidden="true">/</span> <span aria-current="page">{{ complex.name }}</span></nav>
-  <div class="detail panel">
+  <div class="detail panel venue-overview">
     <div>
       <p class="eyebrow">مجموعهٔ ورزشی · {{ complex.city }}{% if complex.area %} · {{ complex.area }}{% endif %}</p>
       <h1>{{ complex.name }}</h1>
+      {% if complex.review_count %}<p><strong>{{ complex.rating_average|floatformat:1 }} از ۵</strong> · {{ complex.review_count }} نظر تأییدشده</p>{% else %}<p class="muted">هنوز نظری ثبت نشده است.</p>{% endif %}
       {% if complex.description %}<p>{{ complex.description|linebreaksbr }}</p>{% endif %}
       {% if complex.rules %}<h2>مقررات مجموعه</h2><p>{{ complex.rules|linebreaksbr }}</p>{% endif %}
       <dl class="facts"><div><dt>نشانی</dt><dd>{{ complex.address }}</dd></div>{% if complex.phone %}<div><dt>تلفن</dt><dd><bdi>{{ complex.phone }}</bdi></dd></div>{% endif %}</dl>
@@ -15,7 +17,7 @@
   </div>
   <section class="section">
     <h2>فضاهای ورزشی این مجموعه</h2>
-    <div class="card-grid">
+    <div class="card-grid facility-grid">
       {% for facility in complex.facilities.all %}
         <article class="card">
           {% with image=facility.images.all.0 %}{% if image %}<img class="card-image" src="{{ image.image.url }}" alt="{{ image.alt_text }}" loading="lazy">{% endif %}{% endwith %}
@@ -23,13 +25,26 @@
             <p class="eyebrow">{{ facility.sports.all|join:"، " }}</p>
             <h3><a href="{% url 'facility-detail' facility.pk %}">{{ facility.name }}</a></h3>
             <p>گنجایش {{ facility.capacity }} نفر · {{ facility.amenities.all|join:"، " }}</p>
-            <a class="text-link card-link" href="{% url 'facility-detail' facility.pk %}" aria-label="مشاهدهٔ ساعت‌های {{ facility.name }}">مشاهدهٔ ساعت‌ها</a>
+            <a class="button button-outline facility-action" href="{% url 'facility-detail' facility.pk %}" aria-label="مشاهدهٔ ساعت‌های {{ facility.name }}">مشاهدهٔ ساعت‌ها <span aria-hidden="true">←</span></a>
           </div>
         </article>
       {% empty %}
         <p class="empty">در حال حاضر فضای ورزشی فعالی در این مجموعه برای نمایش وجود ندارد.</p>
       {% endfor %}
     </div>
+  </section>
+  <section class="section">
+    <h2>نظرهای تأییدشده</h2>
+    <div class="record-list">{% for review in reviews %}<article class="panel">
+      <strong>{{ review.rating }} از ۵</strong> · {{ review.created_at|persian_date:"day" }}
+      <p>{{ review.comment|linebreaksbr }}</p>
+      {% if review.reply %}<p><strong>پاسخ مجموعه</strong> · {{ review.reply|linebreaksbr }}</p>{% endif %}
+    </article>{% empty %}<p class="empty">هنوز نظری منتشر نشده است.</p>{% endfor %}</div>
+    {% if reviews.has_other_pages %}<nav class="pager">
+      {% if reviews.has_previous %}<a href="{% querystring reviews_page=reviews.previous_page_number %}">قبلی</a>{% endif %}
+      <span>صفحهٔ {{ reviews.number }} از {{ reviews.paginator.num_pages }}</span>
+      {% if reviews.has_next %}<a href="{% querystring reviews_page=reviews.next_page_number %}">بعدی</a>{% endif %}
+    </nav>{% endif %}
   </section>
 </div>
 {% endblock %}

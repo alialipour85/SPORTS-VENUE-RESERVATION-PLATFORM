@@ -1,7 +1,15 @@
+from datetime import timedelta
+
 from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, render
 
-from apps.schedules.services import available_slots
+from django.utils import timezone
+
+from apps.bookings.cancellation import current_policy
+from apps.reviews.services import published_reviews
+from apps.schedules.availability import slot_cards
+from apps.core.persian_dates import persian_date
+from apps.schedules.forms import RangeForm
 
 from .catalog import discovery_filters, public_complexes, public_facilities
 from .models import Complex
@@ -23,12 +31,26 @@ def directory(request):
 
 def complex_detail(request, pk):
     complex_ = get_object_or_404(public_complexes(), pk=pk)
-    return render(request, "venues/complex.html", {"complex": complex_})
+    return render(request, "venues/complex.html", {
+        "complex": complex_,
+        "reviews": Paginator(published_reviews(reservation__complex_id_snapshot=pk).order_by("-created_at", "-pk"), 10)
+        .get_page(request.GET.get("reviews_page")),
+    })
 
 
 def facility_detail(request, pk):
     facility = get_object_or_404(public_facilities(), pk=pk)
+    now = timezone.now()
+    today = timezone.localdate(now)
+    requested = request.GET.get("date", today.isoformat())
+    form = RangeForm({"first": requested, "last": requested})
+    day = form.cleaned_data["first"] if form.is_valid() else today
     return render(request, "venues/facility.html", {
         "facility": facility,
-        "slots": available_slots(facility)[:20],
+        "cancellation_policy": current_policy(),
+        "slots": list(slot_cards(facility, day, day, now)),
+        "day": day, "date_errors": form.errors,
+        "date_input": requested if form.errors else persian_date(day, "input"),
+        "previous_day": day - timedelta(days=1) if day > today else None,
+        "next_day": day + timedelta(days=1) if day < today + timedelta(days=180) else None,
     })

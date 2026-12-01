@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block content %}
+<section class="wrap page">
+  <nav class="breadcrumb"><a href="{% url 'admin:accounts_user_change' account.pk %}">بازگشت به حساب کاربر</a></nav>
+  <h1>کیف پول <bdi>{{ account.username }}</bdi></h1>
+  <div class="wallet-banner"><span>موجودی</span><strong><bdi>{{ balance|intcomma:False }}</bdi> تومان</strong></div>
+  <form class="panel venue-form section" method="post">{% csrf_token %}{{ form.as_p }}<button class="button">ثبت اصلاح موجودی</button></form>
+  <h2>گردش کیف پول</h2>{% include "accounts/wallet_entries.html" with admin_view=True %}
+</section>
+{% endblock %}

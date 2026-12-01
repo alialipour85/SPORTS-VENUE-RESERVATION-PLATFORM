@@ -8,6 +8,7 @@ class WeeklyAvailabilityRule(models.Model):
     weekday = models.PositiveSmallIntegerField("روز هفته", help_text="دوشنبه ۰ و یکشنبه ۶ است.")
     start_time = models.TimeField("ساعت شروع")
     end_time = models.TimeField("ساعت پایان")
+    gap_minutes = models.PositiveSmallIntegerField("فاصلهٔ بین بازه‌ها", default=0)
     slot_minutes = models.PositiveSmallIntegerField("مدت بازه به دقیقه")
     price = models.PositiveBigIntegerField("قیمت به تومان")
     enabled = models.BooleanField("فعال", default=True)

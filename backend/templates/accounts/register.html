@@ -1,14 +1,33 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}ثبت‌نام | ورزش‌یار{% endblock %}
 {% block content %}
 <section class="wrap page">
   <div class="auth panel">
     <h1>ساخت حساب ورزش‌یار</h1>
-    <form method="post">{% csrf_token %}
-      {{ form.as_p }}
+    <form method="post" data-password-checks-url="{% url 'registration-password-checks' %}">{% csrf_token %}
+      {{ form.non_field_errors }}
+      {% for field in form %}
+        {{ field.errors }}
+        <div class="registration-field">
+          {{ field.label_tag }}
+          {{ field }}
+          {% if field.name == "password1" %}
+            <ul id="{{ field.auto_id }}_helptext" class="password-rules helptext" aria-label="شرایط گذرواژه">
+              {% for rule in password_rules %}
+                <li><span data-rule-icon aria-hidden="true">×</span><span>{{ rule.get_help_text }}</span></li>
+              {% endfor %}
+            </ul>
+            <p class="visually-hidden" data-rule-announcement role="status"></p>
+          {% elif field.help_text %}
+            <div id="{{ field.auto_id }}_helptext" class="helptext">{{ field.help_text }}</div>
+          {% endif %}
+        </div>
+      {% endfor %}
       <button class="button" type="submit">ایجاد حساب</button>
     </form>
     <p>حساب دارید؟ <a class="text-link" href="{% url 'login' %}">وارد شوید</a>.</p>
   </div>
 </section>
+<script src="{% static 'brand/password-checks.js' %}" defer></script>
 {% endblock %}

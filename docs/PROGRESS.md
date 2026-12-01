@@ -49,3 +49,19 @@ Reservation creation, lifecycle transitions, payment mutations, manager schedule
 
 ## Stage 3
 Implemented complex applications, audited moderation, owner-scoped facility creation/editing, image validation and re-encoding, and filtered discovery with availability-based prices. The demo seed provides three approved complexes and a pending example across two cities. PostgreSQL acceptance coverage includes rejection, approval, suspension, reactivation, cross-owner denial, deactivation, image checks, price filters, and private historical access. Checkout and automated cancellation remain part of the booking lifecycle stage.
+
+## Stage 4
+
+Implemented owner-scoped manager scheduling, weekly preview/apply, closure conflict checks, price and disable actions, PostgreSQL history protection, day navigation, public availability, and short-lived signed quotes for customers. Checkout, stale hold cleanup during checkout, and payment transitions are planned for stage 5.
+
+## Stage 5
+
+Implemented shared booking and payment transitions, pay-at-venue, demo attempts, retry, expiry, cancellation/refunds, attendance and separate collection. Website and token API use the same locked service. PostgreSQL acceptance tests exercise concurrent checkouts, retries, release and rebooking, and success racing with cancellation or expiry.
+
+## Stage 6
+
+Added owned-complex dashboard metrics, schedule grouping, booking filters, minimal contact snapshots, permission-scoped HTML and CSV reporting, review moderation and public review aggregates. The demo seed provides finished, no-show, cancelled and future reservations with sample payment and review records. PostgreSQL acceptance tests cover report boundaries, cross-manager access, CSV escaping, generic admin mutation denial, closure conflicts and verified review publication/withdrawal.
+
+## Stage 7
+
+Polished the responsive website and reservation journey, including local navigation icons, a mobile bottom bar, slot status labels, quote review, stale-price recovery with a preserved draft, booking filters, accessible action dialogs, and error pages. Browser acceptance used Chrome and a dedicated PostgreSQL test database. Checked home, directory, complex, and facility layouts at 360, 768, and 1440 pixels, then completed booking, price-change re-confirmation, cancellation and the manager closure-conflict flow. Representative screenshots are in `docs/screenshots/`.

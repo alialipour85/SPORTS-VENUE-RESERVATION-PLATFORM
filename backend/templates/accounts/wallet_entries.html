@@ -1,0 +1,9 @@
+{% load persian_dates humanize %}
+<ul class="record-list">{% for entry in page %}
+  <li class="panel record"><div><strong>{{ entry.get_kind_display }}</strong>
+    <p class="muted">{{ entry.created_at|persian_date }}{% if entry.reservation %} · {{ entry.reservation.facility_name }}{% endif %}</p>
+    {% if admin_view %}<p>{{ entry.actor|default:"سامانه" }}{% if entry.reason %} · {{ entry.reason }}{% endif %}</p>{% endif %}
+  </div><div><strong><bdi>{{ entry.delta|intcomma:False }}</bdi> تومان</strong>
+    <p class="muted">موجودی پس از تراکنش · <bdi>{{ entry.balance_after|intcomma:False }}</bdi> تومان</p></div></li>
+{% empty %}<li class="empty">هنوز تراکنشی ثبت نشده است.</li>{% endfor %}</ul>
+{% include "manager/pager.html" with page_object=page %}

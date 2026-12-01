@@ -1,32 +1,59 @@
 {% extends "base.html" %}
+{% load persian_dates %}
 {% load humanize %}
 {% block title %}{{ facility.name }} | ورزش‌یار{% endblock %}
 {% block content %}
 <div class="wrap page">
   <nav class="breadcrumb" aria-label="مسیر صفحه"><a href="{% url 'directory' %}">مجموعه‌ها</a> <span aria-hidden="true">/</span> <a href="{% url 'complex-detail' facility.complex.pk %}">{{ facility.complex.name }}</a> <span aria-hidden="true">/</span> <span aria-current="page">{{ facility.name }}</span></nav>
-  <div class="detail panel">
+  <div class="detail panel venue-overview">
     <div>
       <p class="eyebrow">فضای ورزشی · {{ facility.complex.name }}</p>
-      <h1>{{ facility.name }}</h1>
+    <h1>{{ facility.name }}</h1>
+      {% if facility.review_count %}<p>{{ facility.rating_average|floatformat:1 }} از ۵ · {{ facility.review_count }} نظر تأییدشده</p>{% endif %}
       {% if facility.description %}<p>{{ facility.description|linebreaksbr }}</p>{% endif %}
       <dl class="facts">
         <div><dt>ورزش‌ها</dt><dd>{{ facility.sports.all|join:"، "|default:"ثبت نشده" }}</dd></div>
         <div><dt>گنجایش</dt><dd>{{ facility.capacity }} نفر؛ هر نوبت کل فضا را رزرو می‌کند.</dd></div>
+        <div><dt>نشانی</dt><dd>{{ facility.complex.address }}</dd></div>
         <div><dt>امکانات</dt><dd>{{ facility.amenities.all|join:"، "|default:"ثبت نشده" }}</dd></div>
       </dl>
     </div>
     {% if facility.images.all %}<div class="gallery">{% for image in facility.images.all %}<img src="{{ image.image.url }}" alt="{{ image.alt_text }}" loading="lazy">{% endfor %}</div>{% else %}<div class="court-art" aria-hidden="true"><span></span></div>{% endif %}
   </div>
-  <section class="section">
-    <h2>شرایط لغو</h2><p>مهلت پیش‌فرض لغو رزرو تأییدشده دو ساعت پیش از شروع است. مهلت دقیق را در جزئیات رزرو ببینید.</p>
+  <aside class="notice policy-notice"><strong>شرایط لغو رزرو</strong>
+    {% include "accounts/cancellation_terms.html" with tiers=cancellation_policy %}
+  </aside>
+  <section class="section" id="slots">
     <h2>ساعت‌های آزاد پیش رو</h2>
-    <p class="muted">زمان‌ها به وقت تهران هستند. ثبت رزرو هنوز فعال نیست.</p>
+    <p class="muted">زمان‌ها به وقت تهران هستند. انتخاب یک نوبت آن را نگه نمی‌دارد.</p>
+    <div class="panel day-picker">
+      <div class="day-nav">
+        {% if previous_day %}<a class="button button-outline" href="?date={{ previous_day|persian_date:'input'|urlencode }}#slots">روز قبل</a>{% endif %}
+        <strong>{{ day|persian_date:"full" }}</strong>
+        {% if next_day %}<a class="button button-outline" href="?date={{ next_day|persian_date:'input'|urlencode }}#slots">روز بعد</a>{% endif %}
+      </div>
+      <form method="get" action="#slots" class="date-form">
+        <label>تاریخ شمسی <input name="date" type="text" inputmode="numeric" dir="ltr" placeholder="۱۴۰۵/۰۸/۰۸" value="{{ date_input }}"></label>
+        <button class="button">نمایش نوبت‌ها</button>
+      </form>
+      {% if date_errors %}<div class="notice notice-warning" role="alert">{{ date_errors }}</div>{% endif %}
+    </div>
     {% if slots %}
       <ul class="slots">
         {% for slot in slots %}
-          <li class="panel slot">
-            <div><time datetime="{{ slot.starts_at|date:'c' }}">{{ slot.starts_at|date:"l، j F Y" }}</time><span class="slot-time"><bdi>{{ slot.starts_at|date:"H:i" }}</bdi> تا <bdi>{{ slot.ends_at|date:"H:i" }}</bdi>{% if slot.starts_at|date:"Y-m-d" != slot.ends_at|date:"Y-m-d" %} ({{ slot.ends_at|date:"j F Y" }}){% endif %}</span></div>
+          <li class="panel slot slot-{{ slot.status }}">
+            <div><time datetime="{{ slot.starts_at|date:'c' }}">{{ slot.starts_at|persian_date:"day" }}</time><span class="slot-time"><bdi>{{ slot.starts_at|date:"H:i" }}</bdi> تا <bdi>{{ slot.ends_at|date:"H:i" }}</bdi>{% if slot.starts_at|date:"Y-m-d" != slot.ends_at|date:"Y-m-d" %} ({{ slot.ends_at|persian_date:"full" }}){% endif %}</span></div>
+            <div class="slot-meta"><span class="status-badge status-{{ slot.status }}">
+            {% if slot.bookable %}✓ آزاد{% elif slot.status == 'held' %}◷ در انتظار پرداخت{% elif slot.status == 'occupied' %}× رزروشده{% elif slot.status == 'past' %}◷ گذشته{% else %}— غیرفعال{% endif %}</span>
+            <span>{{ slot.duration_minutes }} دقیقه</span></div>
             <strong><bdi>{{ slot.price|intcomma:False }}</bdi> تومان</strong>
+            {% if slot.bookable %}
+              {% if account_navigation.customer %}
+                <form method="post" action="{% url 'web-slot-quote' facility.pk slot.id %}">{% csrf_token %}<button class="button" type="submit">انتخاب نوبت</button></form>
+              {% elif not request.user.is_authenticated %}
+                <a href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}">ورود برای انتخاب</a>
+              {% endif %}
+            {% endif %}
           </li>
         {% endfor %}
       </ul>

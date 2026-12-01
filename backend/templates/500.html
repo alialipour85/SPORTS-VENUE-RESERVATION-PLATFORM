@@ -1,0 +1,11 @@
+{% load static %}
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>اختلال موقت | ورزش‌یار</title><link rel="stylesheet" href="{% static 'brand/site.css' %}"></head>
+<body><main class="wrap page"><section class="panel auth error-page">
+<h1>اختلال موقت در ورزش‌یار</h1>
+<p>صفحه بارگذاری نشد. کمی بعد دوباره تلاش کنید. اگر در حال رزرو یا پرداخت بودید، پیش از ارسال دوباره وضعیت «رزروهای من» را ببینید.</p>
+<a class="button" href="{% url 'my-bookings' %}">رزروهای من</a>
+<a class="button button-outline" href="{% url 'home' %}">بازگشت به خانه</a>
+</section></main></body></html>

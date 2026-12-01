@@ -80,3 +80,39 @@ Complex moderation states are `pending`, `approved`, `rejected`, and `suspended`
 | 429 | `throttled` | The current login or registration window is full. |
 
 Checkout, reservation state transitions, and payment mutations are pending.
+
+## Facility schedule and checkout quote
+
+| Method and path | Behavior |
+| --- | --- |
+| `GET /api/v1/facilities/{uuid}/slots/?first=YYYY-MM-DD&last=YYYY-MM-DD` | Public. Inclusive Tehran local dates, up to 31 days, from today through 180 days ahead. Omit both for today, or just `last` for a single day. Results include integer slot ID, ISO 8601 start/end with offset, duration in minutes, price, currency `TOMAN`, bookable flag, and status (`available`, `held`, `occupied`, `disabled`, or `past`). Top-level fields include `server_time` and `timezone`. |
+| `POST /api/v1/facilities/{uuid}/slots/{integer}/quote/` | Authenticated customer token. Empty body. Returns signed `quote`, expiry, slot, starts/ends, price, currency, `cancellation_minutes`, and `cancellation_cutoff_at`. Valid for up to 300 seconds and never beyond slot start. Ineligible slots return HTTP 400 and nonpublic facilities return 404. |
+
+Quotes allocate no occupancy. Booking creation must lock facility and slot, expire stale holds and compare the accepted quote with current eligible conditions before allocating a claim. This stage exposes availability and quotes. Booking creation is scheduled for stage 5.
+
+## Reservations and demo payment
+
+All mutation endpoints use customer or manager tokens as appropriate and accept JSON. Reservation IDs and attempt IDs are UUIDs.
+
+| Method and path | Payload and result |
+| --- | --- |
+| `POST /api/v1/bookings/` | `slot_id`, signed `quote`, `method` (`at_venue` or `demo`), customer-scoped `key` (1–128 characters), optional `notes` (up to 250 characters). HTTP 201 for a new reservation, 200 for an identical retry, 409 for a conflict or stale quote. |
+| `POST /api/v1/me/reservations/{id}/{action}/` | Actions `cancel`, `retry_payment`, `success`, `failure`, `payment_cancel`. Pass `attempt_id` for the last three actions. |
+| `POST /api/v1/manager/reservations/{id}/{action}/` | Actions `cancel` (requires `reason`), `completed`, `no_show`, and `collect`. |
+
+Booking responses contain snapshot fields, current `state`, `actions`, `server_time`, `hold_expires_at`, and `collection_state`. Detail responses include a transition timeline. Customer detail also contains payment attempts and refunds. An action that encounters an expired hold returns its expired state. Demo payment actions return 404 outside development or when disabled. They simulate payment outcomes and move no money.
+
+## Verified reviews
+
+| Method and path | Behavior |
+| --- | --- |
+| `GET /api/v1/complexes/{uuid}/reviews/?page=1` | Paginated published reviews for a public complex, newest first. Returns rating, comment, time and optional venue reply. Customer identity and reservation IDs are private. |
+| `GET /api/v1/me/reservations/{uuid}/review/` | Customer token. Returns the customer's own review, including its publication state and any moderation reason. |
+| `PUT /api/v1/me/reservations/{uuid}/review/` | Customer token. Create or edit one review for a completed reservation after slot end. JSON fields are `rating` (1–5) and `comment` (1–1500 characters). |
+| `DELETE /api/v1/me/reservations/{uuid}/review/` | Customer token. Withdraw the published review permanently from public display. The underlying record is retained. |
+
+Public complex and facility responses include `review_count` and `rating_average`. The average is null when there are no published eligible reviews. The manager reservation detail also includes `contact_name`, `contact_phone`, `payment_status`, `collection`, and `timeline`. Contact values are saved at checkout and are blank on older bookings without snapshots.
+
+New quotes and reservation responses include a `cancellation_policy` list with minimum hours and refund percentage pairs. Changing the policy invalidates outstanding quotes. An existing reservation continues to use the policy saved when booked.
+
+Checkout also accepts the `wallet` payment method. The wallet debit and confirmed booking commit together. Insufficient balance returns HTTP 400 without creating a reservation. Eligible demo and wallet refunds credit the customer wallet.

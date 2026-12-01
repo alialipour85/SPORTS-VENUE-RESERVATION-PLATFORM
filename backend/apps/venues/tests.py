@@ -36,7 +36,7 @@ class CatalogTests(TestCase):
         TimeSlot.objects.create(
             facility=self.public_facility, starts_at=start, ends_at=start + timedelta(hours=1), price=200_000,
         )
-        facility_page = self.client.get(reverse("facility-detail", args=[self.public_facility.pk]))
+        facility_page = self.client.get(reverse("facility-detail", args=[self.public_facility.pk]), {"date": timezone.localdate(start).isoformat()})
         self.assertContains(facility_page, "ساعت‌های آزاد پیش رو")
         self.assertContains(facility_page, "<bdi>200,000</bdi> تومان")
         self.assertEqual(self.client.get(reverse("facility-detail", args=[self.hidden_facility.pk])).status_code, 404)

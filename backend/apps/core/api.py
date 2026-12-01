@@ -11,6 +11,7 @@ def exception_handler(exc, context):
         401: ("authentication_required", "ابتدا وارد حساب شوید."),
         403: ("forbidden", "دسترسی به این بخش مجاز نیست."),
         404: ("not_found", "مورد موردنظر پیدا نشد."),
+        409: ("booking_conflict", "عملیات با وضعیت فعلی رزرو سازگار نیست."),
         405: ("method_not_allowed", "این روش درخواست پشتیبانی نمی‌شود."),
         406: ("not_acceptable", "قالب پاسخ درخواستی پشتیبانی نمی‌شود."),
         415: ("unsupported_media_type", "قالب درخواست پشتیبانی نمی‌شود."),
@@ -19,7 +20,7 @@ def exception_handler(exc, context):
     code, message = status_codes.get(response.status_code, ("request_error", "درخواست انجام نشد."))
     detail = getattr(exc, "detail", None)
     custom_code = getattr(detail, "code", None)
-    if custom_code in {"invalid_credentials", "https_required"}:
+    if custom_code in {"invalid_credentials", "https_required", "booking_conflict"}:
         code, message = custom_code, str(detail)
     elif isinstance(exc, AuthenticationFailed):
         code, message = "invalid_token", "توکن نامعتبر است. دوباره وارد حساب شوید."

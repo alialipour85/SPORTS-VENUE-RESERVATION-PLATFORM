@@ -1,5 +1,6 @@
 from django.db.models import OuterRef, Prefetch, Q, Subquery
 
+from apps.reviews.services import with_ratings
 from apps.schedules.services import available_slots
 
 from .models import Complex, Facility
@@ -32,7 +33,7 @@ def public_facilities(q="", city="", area="", sport="", amenity="", min_price=""
                        (sport, "sports__name__iexact"), (amenity, "amenities__name__iexact")):
         if value:
             facilities = facilities.filter(**{key: value})
-    return facilities.distinct()
+    return with_ratings(facilities.distinct(), "facility_id_snapshot")
 
 
 def public_complexes(q="", city="", area="", **filters):
@@ -53,4 +54,4 @@ def public_complexes(q="", city="", area="", **filters):
         complexes = complexes.filter(city__iexact=city)
     if area:
         complexes = complexes.filter(area__iexact=area)
-    return complexes
+    return with_ratings(complexes, "complex_id_snapshot")

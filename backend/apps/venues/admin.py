@@ -1,5 +1,6 @@
 from django import forms
 from django.contrib import admin
+from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import path, reverse
 from django.utils.html import format_html
@@ -64,7 +65,14 @@ class ComplexAdmin(admin.ModelAdmin):
                      name="venue-moderate")] + super().get_urls()
 
     def moderation_view(self, request, pk):
+        if not self.has_change_permission(request):
+            raise PermissionDenied
         venue = get_object_or_404(Complex, pk=pk)
+        if venue.owner_id == request.user.pk and not request.user.is_superuser:
+            return render(request, "venues/form.html", {
+                "title": f"بررسی {venue.name}",
+                "blocked_reason": "این درخواست متعلق به حساب خودت است. بررسی و تأیید آن باید توسط مدیر سامانهٔ دیگری انجام شود.",
+            }, status=403)
         form = ModerationForm(request.POST if request.method == "POST" else None)
         if form.is_valid():
             try:
@@ -80,6 +88,9 @@ class ComplexAdmin(admin.ModelAdmin):
 
 @admin.register(Facility)
 class FacilityAdmin(admin.ModelAdmin):
+    def get_readonly_fields(self, request, obj=None):
+        return ("complex",) if obj else ()
+
     list_display = ("name", "complex", "capacity", "active")
     list_filter = ("active", "sports")
     search_fields = ("name", "complex__name")

@@ -41,3 +41,33 @@ Vazirmatn is distributed with its SIL Open Font License in `backend/static/brand
 
 ## Stage 3
 A submitted application establishes ownership. An applicant keeps their existing customer permissions and gains a separately scoped management workspace. Moderation records the actor, old and new state, reason, and timestamp in Django Admin history. Rejection and suspension require reasons. Reactivation uses the approval action. Public catalog queries share slot availability rules with the schedule. Facility deactivation preserves all reservations.
+
+## Stage 4 scheduling
+
+Manager writes lock the facility first. Closure writes also lock overlapping slots in primary-key order. A conflicting active claim rejects the entire closure and identifies the affected slots. Otherwise the closure disables overlapping slots. Expired holds do not hide availability. They remain subject to cleanup inside the future booking transaction.
+
+Generation previews up to 31 inclusive calendar days within the next 180 days. A weekly rule uses Tehran local time, 15-minute minimum duration, and an optional gap. Overnight ranges are rejected. Only complete intervals are generated. Applying a preview skips explicitly displayed past, closed, overlapping and duplicate intervals. It atomically writes all remaining candidates and rechecks the preview under the facility lock. Existing slot times are corrected by replacement. PostgreSQL protects the interval and facility of any slot with reservation history, and the existing exclusion constraint prevents enabled overlaps.
+
+## Stage 5 booking
+
+Checkout locks the complex before the facility and slot to serialize approval and suspension with eligibility checks. Subsequent booking operations take the facility, slot, reservation and payment locks in that order. The customer/key uniqueness constraint handles concurrent retries even across different slots. A new checkout expires stale occupancy before checking its signed terms. Snapshots and history remain after cancellation or expiry.
+
+Set `BOOKING_HOLD_SECONDS` to change the default 600-second hold. A hold ends no later than the slot start. The demo provider runs only with Django debug mode and `BOOKING_DEMO_ENABLED=1`. The `expire_booking_holds` command is safe to run repeatedly. Manager collection is available from slot start and records the manager, time and snapshot amount separately from attendance.
+
+## Stage 6 management and reporting
+
+The dashboard scopes complex/facility choices, booking lists, actions, and exports to the owner. The booking list filters by venue, facility, current state, and relative scheduled time. Dashboard totals use all bookings overlapping today, future starts in held/confirmed state, and unexpired holds. The week includes today and the next six Tehran dates. A management closure conflict links to affected reservations for individual review.
+
+Reports use inclusive Tehran calendar dates and half-open instant boundaries. Counts and reservation values include bookings whose scheduled intervals overlap the window, using their current state and full snapshot value once per result. Booked facility-hours count confirmed, completed, and no-show states and clip each interval to the selected window. Enabled hours are the clipped duration of currently enabled slots. Enabled unoccupied hours subtract the duration of enabled slots with active claims, including unexpired holds. This is a report of current schedule and booking state, so later state changes can update prior-period results.
+
+Simulated online receipts use the timestamp of successful payment, in-person receipts use the collection timestamp, and simulated refunds use the refund timestamp. Net recorded receipts equal online receipts plus in-person receipts minus simulated refunds. Completed-service value is based on completed reservations independently of receipts. Reports have a 366-day limit and use no personal data in CSV exports. A platform report requires `bookings.view_platform_report`.
+
+Verified reviews publish immediately when submitted by their customer after a completed slot. The customer can update a published review or permanently withdraw it. Hidden and withdrawn records preserve the one-review-per-reservation rule. A venue owner can maintain one public reply. Hiding requires the platform moderator's view and moderation permissions and logs the actor, timestamp, reason and review. Published aggregates exclude hidden or withdrawn reviews. Booking and payment models remain read-only in Django Admin.
+
+Website role selection uses the authenticated session. Platform superusers may select administrator, manager, or customer. Managers and owners of registered complexes may select manager or customer. A manager context is always ownership-scoped, including for platform superusers. The customer context uses the same account and its own reservations. Session changes leave the persisted role, group membership, and token API permissions intact.
+
+A future online payment return page can call `queue_verified_feedback(request, booking, "online_success")` or use `"failed"` after the backend verifies the provider result and records it. The customer-owned booking page consumes that one-time feedback and uses the same GIFs as the other payment methods. Never queue feedback based on browser query parameters or an unsigned return payload. A server-to-server webhook cannot set the customer session directly. The authenticated return page should read the persisted outcome for that customer and booking after processing completes.
+
+The platform cancellation policy defaults to 100% from 48 hours, 80% from 24 hours, and 50% from 12 hours before slot start. Each threshold is inclusive. Below the last threshold, customers cannot cancel confirmed bookings. Online demo refunds are calculated from the paid amount and rounded down to whole tomans. Unpaid pay-at-venue bookings have no financial refund. Releasing unpaid holds and manager-initiated cancellations follow their existing rules. Legacy reservations keep their original cutoff.
+
+Wallets use a locked balance row and an append-only transaction ledger. Each movement records its amount, idempotent reference and resulting balance. A wallet debit commits with the booking. Authorized administrative adjustments require a reason. Self-service top-up is simulated and available only under the existing debug/demo settings. Refunds for payments already made are credited according to the reservation snapshot. Wallet booking debits are internal credit usage and are excluded from the online and cash receipt totals.

@@ -1,0 +1,17 @@
+{% extends "admin/base.html" %}
+{% load static %}
+{% block title %}{{ title }} | ورزش‌یار{% endblock %}
+{% block extrastyle %}
+{{ block.super }}
+{% if account_navigation.choices %}<link rel="stylesheet" href="{% static 'brand/role-switch.css' %}?v=2">{% endif %}
+<link rel="stylesheet" href="{% static 'brand/admin.css' %}?v=4">
+<link rel="icon" type="image/png" href="{% static 'brand/football.png' %}">
+{% endblock %}
+{% block branding %}
+<div id="site-name"><a class="admin-brand" href="{% url 'admin:index' %}">
+  <img src="{% static 'brand/football.png' %}" width="36" height="36" alt="">
+  مدیریت ورزش‌یار
+</a></div>
+{% endblock %}
+
+{% block userlinks %}{% include "accounts/role_switch.html" %}{{ block.super }}{% endblock %}

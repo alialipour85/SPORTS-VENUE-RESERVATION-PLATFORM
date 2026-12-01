@@ -28,6 +28,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "apps.accounts.roles.session_role_middleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -41,9 +42,11 @@ TEMPLATES = [{
     "OPTIONS": {"context_processors": [
         "django.template.context_processors.request",
         "django.contrib.auth.context_processors.auth",
+        "apps.accounts.navigation.account_navigation",
         "django.contrib.messages.context_processors.messages",
     ]},
 }]
+FORM_RENDERER = "apps.core.form_renderer.SiteFormRenderer"
 DATABASES = {"default": {
     "ENGINE": "django.db.backends.postgresql",
     "NAME": os.getenv("POSTGRES_DB", "varzeshyar"),
@@ -54,7 +57,6 @@ DATABASES = {"default": {
 }}
 AUTH_USER_MODEL = "accounts.User"
 AUTH_PASSWORD_VALIDATORS = [
-    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "apps.accounts.validators.PersianMinimumLengthValidator"},
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
@@ -79,6 +81,8 @@ SECURE_HSTS_SECONDS = 31536000 if not DEBUG else 0
 if os.getenv("DJANGO_TRUST_PROXY_HTTPS") == "1":
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 MOBILE_AUTH_ALLOW_HTTP = os.getenv("MOBILE_AUTH_ALLOW_HTTP") == "1"
+BOOKING_HOLD_SECONDS = max(1, int(os.getenv("BOOKING_HOLD_SECONDS", "600")))
+BOOKING_DEMO_ENABLED = os.getenv("BOOKING_DEMO_ENABLED", "1") == "1"
 ACCOUNT_RATE_LIMITS = {"login": (12, 300), "register": (5, 300)}
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [],

@@ -1,7 +1,26 @@
 {% extends "base.html" %}
 {% block content %}
 <section class="wrap page"><h1>{{ title }}</h1>
-<form class="panel" method="post" enctype="multipart/form-data">{% csrf_token %}
-{{ form.as_p }}<button class="button" type="submit">ثبت</button>
-</form></section>
+{% if blocked_reason %}
+  <div class="panel venue-form"><p role="alert">{{ blocked_reason }}</p><a class="button button-outline" href="{% url 'admin:venues_complex_changelist' %}">بازگشت به مجموعه‌ها</a></div>
+{% else %}
+  <form class="panel venue-form" method="post" enctype="multipart/form-data">{% csrf_token %}
+  {% if show_field_requirements %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <div class="registration-field">
+        <div class="venue-field-heading">
+          {{ field.label_tag }}
+          {% if not field.field.required %}<span class="helptext">اختیاری</span>{% endif %}
+        </div>
+        {{ field }}
+        {% if field.help_text %}<div class="helptext" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</div>{% endif %}
+        {{ field.errors }}
+      </div>
+    {% endfor %}
+  {% else %}{{ form.as_div }}{% endif %}
+  <button class="button" type="submit">ثبت</button>
+  </form>
+{% endif %}
+</section>
 {% endblock %}

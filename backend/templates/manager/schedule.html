@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load persian_dates %}
+{% block content %}
+<div class="wrap page">
+<nav class="breadcrumb">
+  <a href="{% url 'manager-dashboard' %}">مدیریت مجموعه‌ها</a>
+  <span aria-hidden="true">/</span>
+  <a href="{% url 'manager-complex' facility.complex_id %}">{{ facility.complex }}</a>
+</nav>
+<h1>زمان‌بندی {{ facility.name }}</h1>
+<nav class="status-tabs" aria-label="دسترسی به بخش‌های زمان‌بندی">
+  <a class="button button-outline" href="#schedule-forms">ساخت نوبت و ثبت تعطیلی</a>
+  <a class="button button-outline" href="#upcoming-slots">نوبت‌های پیش رو</a>
+  <a class="button button-outline" href="#scheduled-closures">تعطیلی‌ها</a>
+</nav>
+<p>ساعت‌ها به وقت تهران هستند. برای اصلاح زمان، بازهٔ قبلی را غیرفعال و بازهٔ جایگزین بسازید.</p>
+<section class="section">
+<h2>قانون‌های هفتگی ذخیره‌شده</h2>
+<ul class="record-list">{% for saved in saved_rules %}
+<li class="panel record">{{ saved.start_time|time:"H:i" }} تا {{ saved.end_time|time:"H:i" }} · {{ saved.slot_minutes }} دقیقه · {{ saved.price }} تومان <a href="?rule={{ saved.pk }}">بارگذاری قانون</a></li>
+{% empty %}<li>هنوز قانونی ثبت نشده است.</li>{% endfor %}</ul>
+</section>
+<div class="card-grid section schedule-forms" id="schedule-forms">
+<form class="panel venue-form" method="post">{% csrf_token %}<h2>بازهٔ تکی</h2>{{ slot.as_p }}<button class="button" name="action" value="slot">ثبت بازه</button></form>
+<form class="panel venue-form" method="post">{% csrf_token %}<h2>ساخت از قانون هفتگی</h2>{{ rule.as_p }}
+<p>بخش کوتاه انتهای ساعت کاری کنار گذاشته می‌شود. فقط بازه‌های «قابل ثبت» اعمال می‌شوند.</p>
+<button class="button" name="action" value="preview">پیش‌نمایش</button>
+{% if digest %}<input type="hidden" name="preview" value="{{ digest }}"><button class="button" name="action" value="generate">اعمال پیش‌نمایش</button>{% endif %}
+</form>
+<form class="panel venue-form" method="post">{% csrf_token %}<h2>تعطیلی و تعمیرات</h2>{{ closure.as_p }}<button class="button" name="action" value="close">ثبت تعطیلی</button></form>
+</div>
+{% if conflicts %}<section class="section notice notice-warning" role="alert"><h2>رزروهای درگیر با تعطیلی</h2>
+<ul class="record-list">{% for booking in conflicts %}<li class="panel record">
+<a href="{% url 'manager-reservation' booking.pk %}">{{ booking.facility_name }} · {{ booking.starts_at|persian_date }}</a>
+<span>{{ booking.get_state_display }}</span></li>{% endfor %}</ul></section>{% endif %}
+{% if rows %}<h2>نتیجهٔ پیش‌نمایش</h2><ul class="record-list">{% for start,end,state in rows %}
+<li>{{ start|persian_date }} تا {{ end|date:"H:i" }} · {{ state }}</li>
+{% endfor %}</ul>{% endif %}
+<h2 id="upcoming-slots">بازه‌های پیش رو</h2>
+<ul class="record-list">{% for slot in slots %}<li class="panel record">{{ slot.starts_at|persian_date }} تا {{ slot.ends_at|date:"H:i" }} · {{ slot.price }} تومان
+{% if not slot.enabled %} · غیرفعال{% endif %}
+<a href="{% url 'facility-slot-edit' facility.complex_id facility.pk slot.pk %}">ویرایش قیمت یا غیرفعال‌سازی</a>
+</li>{% empty %}<li>بازه‌ای ثبت نشده است.</li>{% endfor %}</ul>
+<h2 id="scheduled-closures">تعطیلی‌های پیش رو</h2>
+<ul>{% for closure in closures %}<li>{{ closure.starts_at|persian_date }} تا {{ closure.ends_at|persian_date }} · {{ closure.reason }}</li>{% empty %}<li>تعطیلی ثبت نشده است.</li>{% endfor %}</ul>
+</div>{% endblock %}

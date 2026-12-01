@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block content %}
+<section class="wrap page">
+  <nav class="breadcrumb"><a href="{% if platform %}{% url 'admin:index' %}{% else %}{% url 'manager-dashboard' %}{% endif %}">بازگشت به پنل</a></nav>
+  <h1>گزارش رزرو و دریافت‌ها</h1>
+  <form class="filter panel" method="get">
+    {{ form.non_field_errors }}
+    {% for field in form %}<div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}
+    <button class="button">نمایش گزارش</button>
+    <button class="button button-outline" name="format" value="csv">دریافت CSV</button>
+  </form>
+  {% if metrics %}
+    <dl class="card-grid report-grid">{% for label,value in metrics %}
+      <div class="panel"><dt>{{ label }}</dt><dd><bdi>{{ value|intcomma:False }}</bdi></dd></div>
+    {% endfor %}</dl>
+    <p class="muted">تعداد و ارزش رزروها بر اساس نوبت‌های هم‌پوشان با بازه است. ساعت‌ها فقط به اندازهٔ هم‌پوشانی محاسبه می‌شوند. تأییدشده، انجام‌شده و عدم حضور در ساعت رزروشده حساب می‌شوند. دریافت و بازپرداخت بر اساس زمان ثبت همان رویداد نمایش داده می‌شود.</p>
+  {% endif %}
+</section>
+{% endblock %}

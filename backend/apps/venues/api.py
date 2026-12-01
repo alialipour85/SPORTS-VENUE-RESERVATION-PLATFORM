@@ -22,20 +22,24 @@ class FacilitySerializer(serializers.ModelSerializer):
     sports = serializers.SlugRelatedField(many=True, read_only=True, slug_field="name")
     amenities = serializers.SlugRelatedField(many=True, read_only=True, slug_field="name")
     starting_price = serializers.IntegerField(read_only=True, allow_null=True)
+    rating_average = serializers.FloatField(read_only=True, allow_null=True)
+    review_count = serializers.IntegerField(read_only=True)
     images = FacilityImageSerializer(many=True, read_only=True)
 
     class Meta:
         model = Facility
-        fields = ("id", "complex_id", "name", "description", "capacity", "sports", "amenities", "images", "starting_price")
+        fields = ("id", "complex_id", "name", "description", "capacity", "sports", "amenities", "images", "starting_price", "rating_average", "review_count")
 
 
 class ComplexSerializer(serializers.ModelSerializer):
     starting_price = serializers.IntegerField(read_only=True, allow_null=True)
+    rating_average = serializers.FloatField(read_only=True, allow_null=True)
+    review_count = serializers.IntegerField(read_only=True)
     images = ComplexImageSerializer(many=True, read_only=True)
 
     class Meta:
         model = Complex
-        fields = ("id", "name", "city", "area", "address", "phone", "description", "rules", "images", "starting_price")
+        fields = ("id", "name", "city", "area", "address", "phone", "description", "rules", "images", "starting_price", "rating_average", "review_count")
 
 
 class ComplexDetailSerializer(ComplexSerializer):

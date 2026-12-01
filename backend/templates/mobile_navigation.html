@@ -1,0 +1,16 @@
+{% load static %}
+<nav class="mobile-nav" aria-label="ناوبری موبایل">
+  {% with icons="brand/navigation.svg" route=request.resolver_match.url_name %}
+  {% static icons as sprite %}
+  <a href="{% url 'home' %}"{% if route == "home" %} aria-current="page"{% endif %}><svg aria-hidden="true"><use href="{{ sprite }}#home"></use></svg>خانه</a>
+  <a href="{% url 'directory' %}"{% if route == "directory" or route == "complex-detail" or route == "facility-detail" %} aria-current="page"{% endif %}><svg aria-hidden="true"><use href="{{ sprite }}#search"></use></svg>جست‌وجو</a>
+  {% if account_navigation.manager %}
+    <a href="{% url 'manager-dashboard' %}"{% if route == "manager-dashboard" %} aria-current="page"{% endif %}><svg aria-hidden="true"><use href="{{ sprite }}#venue"></use></svg>مدیریت</a>
+  {% elif account_navigation.customer or not request.user.is_authenticated %}
+    <a href="{% url 'my-bookings' %}"{% if route == "my-bookings" or route == "booking-detail" %} aria-current="page"{% endif %}><svg aria-hidden="true"><use href="{{ sprite }}#calendar"></use></svg>رزروهای من</a>
+  {% else %}
+    <a href="{% url 'admin:index' %}"><svg aria-hidden="true"><use href="{{ sprite }}#shield"></use></svg>پنل سامانه</a>
+  {% endif %}
+  <a href="{% if request.user.is_authenticated %}{% url 'profile' %}{% else %}{% url 'login' %}{% endif %}"{% if route == "profile" or route == "login" or route == "register" %} aria-current="page"{% endif %}><svg aria-hidden="true"><use href="{{ sprite }}#account"></use></svg>حساب</a>
+  {% endwith %}
+</nav>
