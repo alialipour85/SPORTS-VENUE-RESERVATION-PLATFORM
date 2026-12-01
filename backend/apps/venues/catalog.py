@@ -36,11 +36,14 @@ def public_facilities(q="", city="", area="", sport="", amenity="", min_price=""
     return with_ratings(facilities.distinct(), "facility_id_snapshot")
 
 
-def public_complexes(q="", city="", area="", **filters):
+def public_complexes(q="", city="", area="", *, facility_relations=("sports", "amenities", "images"), **filters):
     facilities = public_facilities(**filters)
-    complexes = Complex.objects.public().prefetch_related(
-        "images", Prefetch("facilities", queryset=facilities),
-    ).annotate(starting_price=Subquery(
+    complexes = Complex.objects.public().prefetch_related("images")
+    if facility_relations is not None:
+        complexes = complexes.prefetch_related(Prefetch(
+            "facilities", queryset=facilities.prefetch_related(None).prefetch_related(*facility_relations),
+        ))
+    complexes = complexes.annotate(starting_price=Subquery(
         facilities.filter(complex_id=OuterRef("pk"), starting_price__isnull=False)
         .order_by("starting_price").values("starting_price")[:1]
     ))

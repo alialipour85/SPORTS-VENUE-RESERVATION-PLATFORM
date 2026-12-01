@@ -16,13 +16,14 @@ from .models import Complex
 
 
 def home(request):
-    return render(request, "home.html", {"complexes": public_complexes()[:3]})
+    return render(request, "home.html", {"complexes": public_complexes(facility_relations=("sports",))[:3]})
 
 
 def directory(request):
     query = request.GET.get("q", "").strip()
     city = request.GET.get("city", "").strip()
-    page = Paginator(public_complexes(**discovery_filters(request.GET)), 9).get_page(request.GET.get("page"))
+    complexes = public_complexes(facility_relations=("sports",), **discovery_filters(request.GET))
+    page = Paginator(complexes, 9).get_page(request.GET.get("page"))
     cities = Complex.objects.public().order_by("city").values_list("city", flat=True).distinct()
     return render(request, "venues/directory.html", {
         "page": page, "query": query, "city": city, "cities": cities,

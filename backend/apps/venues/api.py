@@ -60,7 +60,7 @@ class ComplexViewSet(PublicCatalogViewSet):
     def get_queryset(self):
         if self.action == "list":
             params = self.request.query_params
-            return public_complexes(**discovery_filters(params))
+            return public_complexes(facility_relations=None, **discovery_filters(params))
         return public_complexes()
 
     def get_serializer_class(self):

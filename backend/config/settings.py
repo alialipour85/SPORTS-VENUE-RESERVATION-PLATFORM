@@ -59,6 +59,8 @@ DATABASES = {"default": {
     "PASSWORD": os.getenv("POSTGRES_PASSWORD", ""),
     "HOST": os.getenv("POSTGRES_HOST", "127.0.0.1"),
     "PORT": os.getenv("POSTGRES_PORT", "55432"),
+    "CONN_MAX_AGE": int(os.getenv("POSTGRES_CONN_MAX_AGE", "0")),
+    "CONN_HEALTH_CHECKS": True,
     "OPTIONS": {
         option: os.environ[setting]
         for option, setting in {
