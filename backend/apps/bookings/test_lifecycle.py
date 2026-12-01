@@ -298,10 +298,13 @@ class BookingLifecycleTests(TransactionTestCase):
         self.assertFalse(BookingClaim.objects.exists())
         self.assertFalse(WalletEntry.objects.exists())
 
+    @override_settings(DEBUG=False, SECURE_SSL_REDIRECT=False, LIVE_DEMO_PAYMENTS_ENABLED=True)
     def test_wallet_topup_permissions_admin_adjustment_and_late_cancel_label(self):
         self.client.force_login(self.customer)
         wallet = reverse("wallet")
         payload = {"key": str(uuid4()), "amount": 1000}
+        with override_settings(LIVE_DEMO_PAYMENTS_ENABLED=False):
+            self.assertEqual(self.client.post(wallet, payload).status_code, 404)
         for _ in range(2):
             self.assertEqual(self.client.post(wallet, payload).status_code, 302)
         self.assertEqual(wallet_balance(self.customer), 1000)
@@ -337,6 +340,7 @@ class BookingLifecycleTests(TransactionTestCase):
         self.assertContains(response, "دریافت وجه ثبت شد")
         self.assertNotContains(self.client.get(detail), "payment-celebration.gif")
 
+    @override_settings(DEBUG=False, SECURE_SSL_REDIRECT=False, LIVE_DEMO_PAYMENTS_ENABLED=True)
     def test_authenticated_web_and_demo_api(self):
         self.client.force_login(self.customer)
         form = {"slot_id": self.slot.pk, "key": "web", "quote": self.quotes[self.customer.pk], "method": DEMO}
@@ -352,7 +356,7 @@ class BookingLifecycleTests(TransactionTestCase):
             self.assertEqual(response.status_code, expected, response.content)
         self.assertEqual(response.json()["state"], "confirmed")
         self.assertEqual(response.json()["timeline"][-1]["to_state"], "confirmed")
-        with override_settings(DEBUG=False, SECURE_SSL_REDIRECT=False):
+        with override_settings(LIVE_DEMO_PAYMENTS_ENABLED=False):
             self.assertEqual(self.client.post(api, data, content_type="application/json", secure=True, HTTP_AUTHORIZATION=f"Token {token.key}").status_code, 404)
         self.assertEqual(self.client.post(reverse("booking-action", args=[booking.pk, "cancel"])).status_code, 302)
         self.assertEqual(Refund.objects.count(), 1)

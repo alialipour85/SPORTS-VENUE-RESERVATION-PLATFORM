@@ -2,7 +2,6 @@ import re
 from uuid import uuid4
 
 from django import forms
-from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
@@ -12,6 +11,7 @@ from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
+from apps.bookings.services import demo_enabled
 from apps.core.persian_dates import ASCII_DIGITS
 
 from .models import WalletEntry
@@ -49,7 +49,7 @@ class WalletAdjustmentForm(WalletTopUpForm):
 @never_cache
 @require_http_methods(["GET", "POST"])
 def wallet(request):
-    demo = settings.DEBUG and settings.BOOKING_DEMO_ENABLED
+    demo = demo_enabled()
     if request.method == "POST" and not demo:
         raise Http404
     form = WalletTopUpForm(request.POST if request.method == "POST" else None, initial={"key": uuid4()})

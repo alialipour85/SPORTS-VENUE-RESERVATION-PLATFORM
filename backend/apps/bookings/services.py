@@ -27,7 +27,7 @@ class BookingConflict(ValidationError):
 
 
 def demo_enabled():
-    return settings.DEBUG and settings.BOOKING_DEMO_ENABLED
+    return settings.BOOKING_DEMO_ENABLED and (settings.DEBUG or settings.LIVE_DEMO_PAYMENTS_ENABLED)
 
 
 def transition(booking, state, actor=None, reason=""):
