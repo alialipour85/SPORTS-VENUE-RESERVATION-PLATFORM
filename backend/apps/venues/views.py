@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from django.core.cache import caches
 from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, render
 
@@ -16,15 +17,25 @@ from .models import Complex
 
 
 def home(request):
-    return render(request, "home.html", {"complexes": public_complexes(facility_relations=("sports",))[:3]})
+    complexes = caches["catalog"].get_or_set(
+        "home", lambda: list(public_complexes(facility_relations=("sports",))[:3]), 20,
+    )
+    return render(request, "home.html", {"complexes": complexes})
 
 
 def directory(request):
     query = request.GET.get("q", "").strip()
     city = request.GET.get("city", "").strip()
-    complexes = public_complexes(facility_relations=("sports",), **discovery_filters(request.GET))
-    page = Paginator(complexes, 9).get_page(request.GET.get("page"))
-    cities = Complex.objects.public().order_by("city").values_list("city", flat=True).distinct()
+    def directory_data():
+        complexes = public_complexes(facility_relations=("sports",), **discovery_filters(request.GET))
+        page = Paginator(complexes, 9).get_page(request.GET.get("page"))
+        page.object_list = list(page.object_list)
+        page.paginator.object_list = ()  # Page links use the materialized count and current page.
+        cities = list(Complex.objects.public().order_by("city").values_list("city", flat=True).distinct())
+        return page, cities
+
+    page, cities = (directory_data() if request.GET else
+                    caches["catalog"].get_or_set("directory:first", directory_data, 20))
     return render(request, "venues/directory.html", {
         "page": page, "query": query, "city": city, "cities": cities,
     })

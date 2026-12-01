@@ -33,7 +33,15 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 ROOT_URLCONF = "config.urls"
+CACHES = {
+    "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"},
+    "catalog": {"BACKEND": "django.core.cache.backends.dummy.DummyCache"},
+}
 if os.getenv("DJANGO_CONTAINER_STATIC") == "1":
+    CACHES["catalog"] = {
+        "BACKEND": "django.core.cache.backends.filebased.FileBasedCache",
+        "LOCATION": "/tmp/varzeshyar-public-catalog",
+    }
     MIDDLEWARE[1:1] = [
         "apps.core.health.container_health",
         "whitenoise.middleware.WhiteNoiseMiddleware",

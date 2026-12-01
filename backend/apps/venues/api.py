@@ -1,5 +1,7 @@
+from django.core.cache import caches
 from rest_framework import serializers, viewsets
 from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
 
 from .catalog import discovery_filters, public_complexes, public_facilities
 from .models import Complex, ComplexImage, Facility, FacilityImage
@@ -56,6 +58,16 @@ class PublicCatalogViewSet(viewsets.ReadOnlyModelViewSet):
 
 class ComplexViewSet(PublicCatalogViewSet):
     serializer_class = ComplexSerializer
+
+    def list(self, request, *args, **kwargs):
+        list_complexes = super().list
+        if request.query_params:
+            return list_complexes(request, *args, **kwargs)
+        key = f"api:complexes:{request.scheme}:{request.get_host()}"
+        data = caches["catalog"].get_or_set(
+            key, lambda: dict(list_complexes(request, *args, **kwargs).data), 20,
+        )
+        return Response(data)
 
     def get_queryset(self):
         if self.action == "list":
