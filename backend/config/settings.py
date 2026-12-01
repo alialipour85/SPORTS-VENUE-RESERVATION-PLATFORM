@@ -34,7 +34,10 @@ MIDDLEWARE = [
 ]
 ROOT_URLCONF = "config.urls"
 if os.getenv("DJANGO_CONTAINER_STATIC") == "1":
-    MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
+    MIDDLEWARE[1:1] = [
+        "apps.core.health.container_health",
+        "whitenoise.middleware.WhiteNoiseMiddleware",
+    ]
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 TEMPLATES = [{

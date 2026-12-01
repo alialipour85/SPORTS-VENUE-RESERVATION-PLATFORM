@@ -3,22 +3,17 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.http import JsonResponse
 from django.urls import include, path, re_path
-from django.views.decorators.http import require_safe
 from rest_framework.routers import SimpleRouter
 
 from apps.accounts import views as accounts
 from apps.accounts import manager
 from apps.bookings import api as booking_api, reports, views as bookings
+from apps.core.health import health
 from apps.payments import wallet_views
 from apps.reviews import api as review_api, views as reviews
 from apps.schedules import api as schedules_api, views as schedules
 from apps.venues import onboarding, views as venues
 from apps.venues.api import ComplexViewSet, FacilityViewSet
-
-
-@require_safe
-def health(request):
-    return JsonResponse({"status": "ok"})
 
 
 def api_not_found(request):
