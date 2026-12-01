@@ -56,6 +56,15 @@ DATABASES = {"default": {
     "PASSWORD": os.getenv("POSTGRES_PASSWORD", ""),
     "HOST": os.getenv("POSTGRES_HOST", "127.0.0.1"),
     "PORT": os.getenv("POSTGRES_PORT", "55432"),
+    "OPTIONS": {
+        option: os.environ[setting]
+        for option, setting in {
+            "sslmode": "POSTGRES_SSLMODE",
+            "sslrootcert": "POSTGRES_SSLROOTCERT",
+            "channel_binding": "POSTGRES_CHANNEL_BINDING",
+        }.items()
+        if os.getenv(setting)
+    },
 }}
 AUTH_USER_MODEL = "accounts.User"
 AUTH_PASSWORD_VALIDATORS = [
