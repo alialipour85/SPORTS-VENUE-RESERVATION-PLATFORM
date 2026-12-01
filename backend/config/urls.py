@@ -75,5 +75,7 @@ admin.site.site_header = "مدیریت ورزش‌یار"
 admin.site.site_title = "ورزش‌یار"
 admin.site.index_title = "مدیریت سامانه"
 
-if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+urlpatterns += static(
+    settings.MEDIA_URL,
+    document_root=settings.MEDIA_ROOT
+)
