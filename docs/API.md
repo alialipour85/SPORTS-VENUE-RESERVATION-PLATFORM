@@ -33,7 +33,7 @@ Send write requests with `Content-Type: application/json`. Account credentials a
 | `PATCH /api/v1/me/` | Token | Any subset of `first_name`, `last_name`, `phone`, and `email`. Returns the updated account with HTTP 200. An empty string clears a profile field. |
 | `POST /api/v1/me/change-password/` | Token | Required `old_password`, `new_password`, and `new_password_confirm`. Returns HTTP 204. The client must log in again. |
 
-The account object contains integer `id`, `username`, `role`, `first_name`, `last_name`, `phone`, and `email`. The role is one of `customer`, `manager`, and `administrator`. Account IDs and usernames are stable via these routes. Request values are strings. Unknown fields, including role or ownership fields inside write requests, return HTTP 400. Contact fields are private to the account.
+The account object contains integer `id`, `username`, `role`, `first_name`, `last_name`, `phone`, `email`, and integer `wallet_balance` in TOMAN. The role is one of `customer`, `manager`, and `administrator`. Account IDs and usernames are stable via these routes. Request values are strings. Unknown fields, including role, ownership and wallet balance fields inside write requests, return HTTP 400. Contact fields and wallet balance are private to the account. Public registration reserves usernames starting with `_varzeshyar_demo_` for development fixtures. Production rejects their login credentials and mobile tokens.
 
 There is one DRF token per account. A successful mobile login returns the existing active token or issues a new one after revocation. Tokens have no automatic expiry in this version. Website logout, including from Django Admin, revokes the account's mobile token. Changing a password revokes the mobile token and invalidates other Django sessions. A website password change refreshes the current browser session, and an API password change invalidates existing browser sessions on their next authenticated request.
 
@@ -53,7 +53,7 @@ All routes in this section require token authentication and accept `GET`, `HEAD`
 | `/api/v1/manager/reservations/` | Manager | Reservations associated with complexes currently owned by the manager. |
 | `/api/v1/manager/reservations/{uuid}/` | Manager | One scoped reservation. The response contains the reservation fields below. |
 
-Reservation fields are `id`, `complex_id_snapshot`, `complex_name`, `facility_id_snapshot`, `facility_name`, `address`, `sport_name`, `starts_at`, `ends_at`, `state`, `payment_method`, `amount`, `currency`, `cancellation_cutoff_at`, `hold_expires_at`, and `created_at`. States are `held`, `confirmed`, `expired`, `cancelled`, `completed`, and `no_show`. Payment methods are `at_venue` and `demo`.
+Reservation fields are `id`, `complex_id_snapshot`, `complex_name`, `facility_id_snapshot`, `facility_name`, `address`, `sport_name`, `starts_at`, `ends_at`, `state`, `payment_method`, `amount`, `currency`, `cancellation_cutoff_at`, `hold_expires_at`, and `created_at`. States are `held`, `confirmed`, `expired`, `cancelled`, `completed`, and `no_show`. Payment methods are `at_venue`, `demo`, and `wallet`.
 
 Customer detail adds a `payments` array with `id`, `state`, `amount`, `created_at`, `resolved_at`, and `refund`. Attempt states are `pending`, `succeeded`, `failed`, and `cancelled`. Each `refund` is null or an object with `amount`, `simulated`, and `created_at`. The customer detail's `collection` is null or an object with `amount` and `collected_at`. Dates are ISO 8601 timestamps with offsets. `hold_expires_at` and `resolved_at` may be null. Amounts are integers in `TOMAN`, including the nested payment, refund, and collection amounts.
 
@@ -79,7 +79,6 @@ Complex moderation states are `pending`, `approved`, `rejected`, and `suspended`
 | 415 | `unsupported_media_type` | Credential or profile data was sent with an unsupported content type. |
 | 429 | `throttled` | The current login or registration window is full. |
 
-Checkout, reservation state transitions, and payment mutations are pending.
 
 ## Facility schedule and checkout quote
 
@@ -88,7 +87,7 @@ Checkout, reservation state transitions, and payment mutations are pending.
 | `GET /api/v1/facilities/{uuid}/slots/?first=YYYY-MM-DD&last=YYYY-MM-DD` | Public. Inclusive Tehran local dates, up to 31 days, from today through 180 days ahead. Omit both for today, or just `last` for a single day. Results include integer slot ID, ISO 8601 start/end with offset, duration in minutes, price, currency `TOMAN`, bookable flag, and status (`available`, `held`, `occupied`, `disabled`, or `past`). Top-level fields include `server_time` and `timezone`. |
 | `POST /api/v1/facilities/{uuid}/slots/{integer}/quote/` | Authenticated customer token. Empty body. Returns signed `quote`, expiry, slot, starts/ends, price, currency, `cancellation_minutes`, and `cancellation_cutoff_at`. Valid for up to 300 seconds and never beyond slot start. Ineligible slots return HTTP 400 and nonpublic facilities return 404. |
 
-Quotes allocate no occupancy. Booking creation must lock facility and slot, expire stale holds and compare the accepted quote with current eligible conditions before allocating a claim. This stage exposes availability and quotes. Booking creation is scheduled for stage 5.
+Quotes allocate no occupancy. Booking creation must lock facility and slot, expire stale holds and compare the accepted quote with current eligible conditions before allocating a claim. The booking service performs these checks on the server.
 
 ## Reservations and demo payment
 
@@ -96,7 +95,8 @@ All mutation endpoints use customer or manager tokens as appropriate and accept 
 
 | Method and path | Payload and result |
 | --- | --- |
-| `POST /api/v1/bookings/` | `slot_id`, signed `quote`, `method` (`at_venue` or `demo`), customer-scoped `key` (1–128 characters), optional `notes` (up to 250 characters). HTTP 201 for a new reservation, 200 for an identical retry, 409 for a conflict or stale quote. |
+| `GET /api/v1/bookings/?key={key}` | Customer token. Looks up the authenticated customer's reservation by checkout key and returns its current detail, including lazy hold expiry. Returns 404 if the customer has no booking with that key. |
+| `POST /api/v1/bookings/` | `slot_id`, signed `quote`, `method` (`at_venue`, `demo`, or `wallet`), customer-scoped `key` (1–128 characters), optional `notes` (up to 250 characters). HTTP 201 for a new reservation, 200 for an identical retry, 409 for a conflict or stale quote. |
 | `POST /api/v1/me/reservations/{id}/{action}/` | Actions `cancel`, `retry_payment`, `success`, `failure`, `payment_cancel`. Pass `attempt_id` for the last three actions. |
 | `POST /api/v1/manager/reservations/{id}/{action}/` | Actions `cancel` (requires `reason`), `completed`, `no_show`, and `collect`. |
 
@@ -113,6 +113,6 @@ Booking responses contain snapshot fields, current `state`, `actions`, `server_t
 
 Public complex and facility responses include `review_count` and `rating_average`. The average is null when there are no published eligible reviews. The manager reservation detail also includes `contact_name`, `contact_phone`, `payment_status`, `collection`, and `timeline`. Contact values are saved at checkout and are blank on older bookings without snapshots.
 
-New quotes and reservation responses include a `cancellation_policy` list with minimum hours and refund percentage pairs. Changing the policy invalidates outstanding quotes. An existing reservation continues to use the policy saved when booked.
+New quotes include `payment_methods`, with `demo` present only when the demo provider is enabled. Quotes and authenticated account responses include the caller’s `wallet_balance` as an integer in TOMAN. A quoted balance is informational. Checkout verifies the balance again when debiting the wallet. Quotes and reservation responses include a `cancellation_policy` list with minimum hours and refund percentage pairs. Changing the policy invalidates outstanding quotes. An existing reservation continues to use the policy saved when booked.
 
 Checkout also accepts the `wallet` payment method. The wallet debit and confirmed booking commit together. Insufficient balance returns HTTP 400 without creating a reservation. Eligible demo and wallet refunds credit the customer wallet.

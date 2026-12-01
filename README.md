@@ -2,7 +2,7 @@
 
 VarzeshYar is a Persian, right-to-left sports venue reservation university project. A complex is a location operated by a manager. A facility is an individually bookable resource inside that complex.
 
-The project provides a public catalog, facility schedules, website accounts, mobile account APIs, and a scoped manager dashboard with read-only reservation history. The reservation, payment, and review models provide the schema for later workflows.
+The project provides a public catalog, facility schedules, customer reservations, demo payments, verified reviews, and a scoped manager dashboard. The native Flutter customer app uses the same Django APIs. Build and installation instructions are in the [Android app guide](mobile/README.md).
 
 ## Local setup
 
@@ -54,3 +54,4 @@ Set `DJANGO_TRUST_PROXY_HTTPS=1` only when the backend is reachable solely throu
 - [Architecture and decisions](docs/DECISIONS.md)
 - [Implementation and verification progress](docs/PROGRESS.md)
 - [Persian setup and presentation guide](docs/GUIDE.fa.md)
+- [Final handover and installation](release/README.md)

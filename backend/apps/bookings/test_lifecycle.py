@@ -7,7 +7,7 @@ from unittest.mock import patch
 from django.contrib.auth.models import Group, Permission
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
-from django.db import connections
+from django.db import IntegrityError, connections, transaction
 from django.test import TransactionTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -74,6 +74,8 @@ class BookingLifecycleTests(TransactionTestCase):
         new, _ = self.reserve(loser, "a")
         self.assertNotEqual(booking.pk, new.pk)
         self.assertEqual(BookingClaim.objects.get().reservation_id, new.pk)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            BookingClaim.objects.create(slot=self.slot, reservation=booking)
 
     def test_identical_retries_and_different_payload(self):
         one, two = self.race(lambda: self.reserve(self.customer, "same"), lambda: self.reserve(self.customer, "same"))
@@ -100,7 +102,8 @@ class BookingLifecycleTests(TransactionTestCase):
         second.refresh_from_db()
         self.assertEqual((first.state, second.state), ("failed", "cancelled"))
         self.assertEqual(BookingClaim.objects.get().reservation_id, new.pk)
-        call_command("expire_booking_holds")
+        for _ in range(2):
+            call_command("expire_booking_holds")
         self.assertEqual(booking.transitions.filter(to_state="expired").count(), 1)
 
     def test_cancel_races_success_and_refunds_once(self):
@@ -153,6 +156,8 @@ class BookingLifecycleTests(TransactionTestCase):
             with self.assertRaises(BookingConflict):
                 act(self.customer, booking, "cancel")
         TimeSlot.objects.filter(pk=self.slot.pk).update(price=950)
+        Complex.objects.filter(pk=self.venue.pk).update(name="Renamed venue", address="New address")
+        Facility.objects.filter(pk=self.facility.pk).update(name="Renamed facility")
         with patch("apps.bookings.services.timezone.now", return_value=booking.ends_at):
             act(self.manager, booking, "completed", manager=True)
             self.assertFalse(VenueCollection.objects.exists())
@@ -161,6 +166,8 @@ class BookingLifecycleTests(TransactionTestCase):
         booking.refresh_from_db()
         self.assertEqual((booking.state, booking.amount, booking.starts_at),
                          ("completed", 500, self.slot.starts_at))
+        self.assertEqual((booking.complex_name, booking.facility_name, booking.address),
+                         (self.venue.name, self.facility.name, self.venue.address))
         collection = VenueCollection.objects.get()
         self.assertEqual((collection.amount, collection.recorded_by), (500, self.manager))
 
@@ -176,10 +183,48 @@ class BookingLifecycleTests(TransactionTestCase):
         self.assertEqual((result["state"], result["collection_state"], result["amount"], result["notes"]),
                          ("confirmed", "due", 500, "گروه چهار نفره"))
         self.assertIn("server_time", result)
+        lookup = self.client.get(url, {"key": data["key"]}, secure=True,
+                                 HTTP_AUTHORIZATION=f"Token {token.key}")
+        self.assertEqual((lookup.status_code, lookup.json()["id"]), (200, result["id"]))
+        other_token = Token.objects.create(user=self.other)
+        self.assertEqual(self.client.get(url, {"key": data["key"]}, secure=True,
+                         HTTP_AUTHORIZATION=f"Token {other_token.key}").status_code, 404)
+        self.client.force_login(self.manager)
+        listing = self.client.get(reverse("manager-dashboard"))
+        self.assertContains(listing, result["id"])
         replay = self.client.post(url, {**data, "notes": "گروه چهار نفره"}, **headers)
         self.assertEqual((replay.status_code, replay.json()["id"]), (200, result["id"]))
         conflict = self.client.post(url, {**data, "notes": "changed"}, **headers)
         self.assertEqual((conflict.status_code, conflict.json()["code"]), (409, "booking_conflict"))
+
+    def test_registered_customer_checkout_collection_completion_and_review(self):
+        credentials = {"username": "handover-customer", "password": "Lime-Willow-Stadium-493"}
+        options = {"secure": True, "content_type": "application/json"}
+        signup = self.client.post(reverse("api-register"), {
+            **credentials, "password_confirm": credentials["password"],
+        }, **options)
+        self.assertEqual(signup.status_code, 201)
+        login = self.client.post(reverse("api-login"), credentials, **options)
+        self.assertEqual(login.status_code, 200)
+        options["HTTP_AUTHORIZATION"] = f"Token {login.json()['token']}"
+        self.assertEqual(self.client.get(reverse("api-complex-detail", args=[self.venue.pk])).status_code, 200)
+        quote = self.client.post(reverse("facility-quote", args=[self.facility.pk, self.slot.pk]), {}, **options)
+        self.assertEqual(quote.status_code, 200)
+        result = self.client.post(reverse("api-checkout"), {
+            "slot_id": self.slot.pk, "quote": quote.json()["quote"], "key": "handover", "method": AT_VENUE,
+        }, **options)
+        self.assertEqual(result.status_code, 201)
+        self.assertEqual(result.json()["collection_state"], "due")
+        booking = Reservation.objects.get(pk=result.json()["id"])
+        with patch("apps.bookings.services.timezone.now", return_value=booking.ends_at):
+            act(self.manager, booking, "collect", manager=True)
+            act(self.manager, booking, "completed", manager=True)
+            review = self.client.put(reverse("api-booking-review", args=[booking.pk]), {
+                "rating": 5, "comment": "سانس تأییدشده",
+            }, **options)
+            self.assertEqual(review.status_code, 200)
+            self.assertEqual(self.client.get(reverse("api-complex-reviews", args=[self.venue.pk])).json()["count"], 1)
+        self.assertEqual(VenueCollection.objects.get(reservation=booking).amount, booking.amount)
 
     def test_web_payment_animation_shows_only_after_success(self):
         booking, _ = self.reserve(self.customer, "celebration", DEMO)
@@ -210,6 +255,18 @@ class BookingLifecycleTests(TransactionTestCase):
         self.assertEqual(wallet_balance(self.customer), 450)
         self.assertEqual(booking.wallet_entries.filter(kind="refund").get().delta, 250)
         self.assertFalse(BookingClaim.objects.filter(reservation=booking).exists())
+
+    def test_mobile_profile_and_quote_return_only_the_callers_wallet_balance(self):
+        post_entry(self.customer, kind=WalletEntry.Kind.DEMO_TOPUP, delta=700, reference="seed")
+        quote_url = reverse("facility-quote", args=[self.facility.pk, self.slot.pk])
+        for user, balance in ((self.customer, 700), (self.other, 0)):
+            token = Token.objects.create(user=user)
+            headers = {"secure": True, "HTTP_AUTHORIZATION": f"Token {token.key}"}
+            profile = self.client.get("/api/v1/me/", **headers)
+            quote = self.client.post(quote_url, {}, content_type="application/json", **headers)
+            self.assertEqual((profile.status_code, quote.status_code), (200, 200))
+            self.assertEqual(profile.json()["wallet_balance"], balance)
+            self.assertEqual(quote.json()["wallet_balance"], balance)
 
     def test_two_concurrent_wallet_purchases_cannot_overspend(self):
         post_entry(self.customer, kind=WalletEntry.Kind.DEMO_TOPUP, delta=500, reference="seed")

@@ -12,7 +12,7 @@ from apps.accounts.permissions import customer_reservation_details, is_customer,
 from apps.accounts.private_api import CustomerReservationSerializer, ManagedReservationSerializer
 
 from .forms import ActionForm, CheckoutForm
-from .services import BookingConflict, act, checkout
+from .services import BookingConflict, act, checkout, expire_due
 from .views import verify_action
 
 
@@ -39,6 +39,17 @@ def request_fields(request, allowed):
 
 
 class CheckoutView(TokenAccountMixin, APIView):
+    def get(self, request):
+        if not is_customer(request.user):
+            raise PermissionDenied
+        key = request.query_params.get("key", "").strip()
+        if not key or len(key) > 128:
+            raise ValidationError({"key": ["شناسهٔ درخواست معتبر نیست."]})
+        details = customer_reservation_details(request.user).filter(idempotency_key=key)
+        expire_due(details)
+        booking = get_object_or_404(details)
+        return Response(CustomerReservationSerializer(booking).data)
+
     @sensitive_variables()
     def post(self, request):
         if not is_customer(request.user):

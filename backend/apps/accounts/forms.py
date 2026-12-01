@@ -1,4 +1,5 @@
 from django import forms
+from django.conf import settings
 from django.contrib.auth.forms import (
     AdminPasswordChangeForm, AuthenticationForm, PasswordChangeForm, UserCreationForm,
 )
@@ -7,6 +8,7 @@ from django.db import IntegrityError, transaction
 from django.views.decorators.debug import sensitive_variables
 
 from .models import User
+from .authentication import is_demo_username
 from .services import revoke_mobile_token
 
 INVALID_LOGIN = "نام کاربری یا گذرواژه درست نیست."
@@ -26,6 +28,12 @@ class RegistrationForm(UserCreationForm):
         fields = ("username", *PROFILE_FIELDS)
         labels = {**PROFILE_LABELS, "username": "نام کاربری"}
         error_messages = {"username": {"unique": USERNAME_TAKEN}}
+
+    def clean_username(self):
+        username = self.cleaned_data["username"]
+        if is_demo_username(username):
+            raise ValidationError("این نام کاربری برای حساب نمونه رزرو شده است.", code="reserved")
+        return super().clean_username()
 
     @sensitive_variables()
     def save(self, commit=True):
@@ -50,6 +58,11 @@ def register_customer(form):
 
 class LoginForm(AuthenticationForm):
     error_messages = {"invalid_login": INVALID_LOGIN, "inactive": INVALID_LOGIN}
+
+    def confirm_login_allowed(self, user):
+        super().confirm_login_allowed(user)
+        if not settings.DEBUG and is_demo_username(user.username):
+            raise self.get_invalid_login_error()
 
 
 class ProfileForm(forms.ModelForm):
