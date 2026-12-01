@@ -4,6 +4,7 @@ from django.contrib import admin
 from django.http import JsonResponse
 from django.urls import include, path, re_path
 from rest_framework.routers import SimpleRouter
+from django.views.static import serve
 
 from apps.accounts import views as accounts
 from apps.accounts import manager
@@ -69,6 +70,11 @@ urlpatterns = [
     path("api/v1/", include("apps.accounts.api_urls")),
     re_path(r"^api/v1/.*$", api_not_found),
     path("admin/", admin.site.urls),
+    re_path(
+    r"^media/(?P<path>.*)$",
+    serve,
+    {"document_root": settings.MEDIA_ROOT},
+),
 ]
 
 admin.site.site_header = "مدیریت ورزش‌یار"
