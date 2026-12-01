@@ -22,6 +22,8 @@ Use `backend/manage.py expire_booking_holds` under the same environment as Djang
 
 ## Android
 
+The hosted demonstration uses `https://varzeshyar.darkube.ir`. Its separate ARM64 debug build is `app-demo-online.apk`. It does not require ADB reverse or the development computer. The hosted database starts independently of the local demonstration database.
+
 The bundled `app-demo.apk` is an ARM64 Android 7.0+ demonstration build signed with the Android debug key. It uses `http://127.0.0.1:8000` and requires ADB reverse forwarding to the development backend. From the repository root, with the phone authorized for USB debugging:
 
 ```powershell

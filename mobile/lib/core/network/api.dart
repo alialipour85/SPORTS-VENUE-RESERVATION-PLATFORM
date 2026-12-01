@@ -124,7 +124,7 @@ class ApiClient {
           throw failure;
         }
         return data;
-      })().timeout(const Duration(seconds: 14));
+      })().timeout(Duration(seconds: base.scheme == 'https' ? 45 : 14));
     } on TimeoutException {
       throw const ApiFailure(
         'timeout',
